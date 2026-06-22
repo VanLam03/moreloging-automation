@@ -1,0 +1,25 @@
+# Danh sách link video cho bước "Mở video random".
+# Mỗi dòng 1 link (YouTube hoặc bất kỳ). Dòng bắt đầu bằng # sẽ bị bỏ qua.
+# Dán link đầy đủ, ví dụ: https://www.youtube.com/watch?v=XXXXXXXXXXX
+
+#https://www.youtube.com/watch?v=fD2qcR79S20
+#http://youtube.com/watch?v=oZXzZtidqUQ&t=491s
+#https://www.youtube.com/watch?v=QTLfIA9ihAY
+#https://www.youtube.com/watch?v=TIwkE3xg6_I
+#https://www.youtube.com/watch?v=NBuNRcOJSEI&t=3s
+#https://www.youtube.com/watch?v=0j88K1DGFJI&t=5s
+#https://www.youtube.com/watch?v=sQKku98Mn2M
+#https://www.youtube.com/watch?v=UG18Qx2VrkE
+#-----------------------------------------------
+https://www.youtube.com/watch?v=EYicJHvLqvE
+https://www.youtube.com/watch?v=5nHke4JCebo
+https://www.youtube.com/watch?v=uW6FF5VLHoo
+https://www.youtube.com/watch?v=uNRLBLb-Kf8
+https://www.youtube.com/watch?v=NBuNRcOJSEI
+https://www.youtube.com/watch?v=y7tWXm3j-xM
+https://www.youtube.com/watch?v=NBuNRcOJSEI&t=29s
+https://www.youtube.com/watch?v=KW3vt4sy77w
+https://www.youtube.com/watch?v=Xw0gr1AR9M
+https://youtu.be/EIVqG4_CtAY
+https://youtu.be/7MhCy_IgXIQ
+https://youtu.be/Gfc7-7ySsck

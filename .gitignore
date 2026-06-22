@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Runtime / dữ liệu người dùng
+state/ui_config.json
+state/history.json
+state/latest_plan.json
+state/comment_usage.json
+data/profiles_export_*.xlsx
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store

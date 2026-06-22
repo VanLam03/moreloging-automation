@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoreLogin Automation — Bảng điều khiển</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>MoreLogin Control Panel</h1>
+    </div>
+    <div class="api-status" id="apiStatus">Đang kiểm tra MoreLogin…</div>
+  </header>
+
+  <main class="layout">
+    <!-- CỘT TRÁI: cấu hình -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>1. Profile</h2>
+        <div class="head-actions">
+          <button class="btn ghost" id="reloadProfiles">Tải lại</button>
+          <button class="btn ghost" id="includeAll">Chọn tất cả</button>
+          <button class="btn ghost" id="includeNone">Bỏ chọn</button>
+          <button class="btn ghost" id="exportProfilesBtn" title="Xuất profile đã tick ra Excel">📥 Xuất Excel</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-top:0">Bấm tab để cấu hình. Tick ô vuông để chọn profile (chạy hoặc xuất Excel).</p>
+      <span class="run-feedback" id="exportFeedback"></span>
+      <div class="profile-tabs" id="profileTabs">
+        <div class="empty">Đang tải profile…</div>
+      </div>
+
+      <div id="builderArea" class="builder-area">
+        <div class="panel-head">
+          <h2>2. Cấu hình: <span id="activeProfileName" class="accent-text">—</span></h2>
+          <label class="radio include-toggle">
+            <input type="checkbox" id="includeToggle" />
+            <span>Đưa vào lượt chạy</span>
+          </label>
+        </div>
+
+        <div class="mode-switch">
+          <label class="radio">
+            <input type="radio" name="mode" value="custom" checked />
+            <span>Tùy chỉnh</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="mode" value="auto" />
+            <span>Tự động chống trùng</span>
+          </label>
+        </div>
+
+        <div id="customBuilder">
+          <div class="panel-head">
+            <h2>Các bước</h2>
+            <div class="head-actions">
+              <button class="btn ghost" id="addStep">+ Thêm bước</button>
+              <button class="btn ghost" id="presetYt" title="Từ khóa + video random từ file">Mẫu từ file</button>
+              <button class="btn ghost" id="applyFileAll" title="Áp dụng mẫu từ file cho mọi profile">Mẫu file → tất cả</button>
+              <button class="btn ghost" id="copyToOthers">Sao chép sang…</button>
+            </div>
+          </div>
+          <div id="stepList" class="step-list"></div>
+          <p class="hint">Bước chạy tuần tự. 🎲 Tìm kiếm → <code>data/keywords.txt</code> · Mở video → <code>data/video_links.txt</code>. Sửa file → Lưu → <strong>Thiết lập</strong> lại để chốt từ/link mới.</p>
+        </div>
+        <div id="autoNote" class="hint" style="display:none">
+          Chế độ tự động: planner chọn kịch bản chống trùng. Từ khóa tìm kiếm ưu tiên <code>keywords.txt</code>, mở video từ <code>video_links.txt</code>.
+        </div>
+      </div>
+
+      <div class="panel-head">
+        <h2>3. Thời điểm chạy</h2>
+      </div>
+      <div class="schedule-row">
+        <label class="radio">
+          <input type="radio" name="when" value="now" checked />
+          <span>Chạy ngay</span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="when" value="later" />
+          <span>Hẹn giờ</span>
+        </label>
+      </div>
+
+      <div id="scheduleConfig" class="sched-config" style="display:none">
+        <div class="sched-field">
+          <label>Ngày</label>
+          <input type="date" id="schDate" />
+        </div>
+        <div class="sched-field">
+          <label>Giờ</label>
+          <input type="number" id="schHour" min="0" max="23" value="9" />
+          <label class="rnd-lbl" title="Random từ giờ hiện tại → 23:59 (nếu chọn hôm nay)"><input type="checkbox" id="schHourRnd" /> 🎲</label>
+        </div>
+        <div class="sched-field">
+          <label>Phút</label>
+          <input type="number" id="schMin" min="0" max="59" value="0" />
+          <label class="rnd-lbl" title="Random trong khoảng còn lại của ngày (từ bây giờ nếu hôm nay)"><input type="checkbox" id="schMinRnd" /> 🎲</label>
+        </div>
+        <div class="sched-field">
+          <label>Giây</label>
+          <input type="number" id="schSec" min="0" max="59" value="0" />
+          <label class="rnd-lbl" title="Random trong khoảng còn lại của ngày (từ bây giờ nếu hôm nay)"><input type="checkbox" id="schSecRnd" /> 🎲</label>
+        </div>
+      </div>
+
+      <details class="playback-panel" open>
+        <summary>⚙️ Quảng cáo & bình luận</summary>
+        <div class="playback-grid">
+          <label class="radio" title="Tự bấm Bỏ qua quảng cáo khi nút hiện">
+            <input type="checkbox" id="skipAdsToggle" checked />
+            <span>Tự bỏ qua quảng cáo</span>
+          </label>
+          <label class="playback-field">
+            Chờ tối thiểu
+            <input type="number" id="skipAdsAfter" min="0" max="30" value="5" />
+            giây rồi bấm Skip
+          </label>
+          <label class="radio" title="Bật/tắt gửi bình luận khi đang xem video YouTube">
+            <input type="checkbox" id="postCommentToggle" checked />
+            <span>Bật bình luận theo video_comments.txt</span>
+          </label>
+          <label class="playback-field">
+            Xác suất comment
+            <input type="number" id="commentChance" min="0" max="100" value="65" />
+            %
+          </label>
+        </div>
+        <p class="hint">QC: kiểm tra mỗi ~2s khi đang xem. Comment: cần tick ô bình luận ở trên — lấy từ <code>data/video_comments.txt</code> (section trùng video_id), gửi xong tự loại khỏi file.</p>
+      </details>
+
+      <label class="radio human-mode-toggle" title="Gõ tìm kiếm, cuộn/hover ngẫu nhiên, tạm dừng khi xem">
+        <input type="checkbox" id="humanModeToggle" checked />
+        <span>🧑 Chế độ tự nhiên (giống người lướt YTB)</span>
+      </label>
+
+      <div class="run-bar">
+        <button class="btn" id="setupBtn">💾 Thiết lập</button>
+        <button class="btn primary" id="runBtn">▶ Chạy</button>
+        <span class="run-feedback" id="runFeedback"></span>
+      </div>
+
+      <details class="sources">
+        <summary>📝 Chỉnh từ khóa & link video (nguồn random chính)</summary>
+        <div class="source-block">
+          <div class="source-head">
+            <label>data/keywords.txt — mỗi dòng 1 từ khóa</label>
+            <button class="btn ghost" id="saveKeywords">Lưu</button>
+          </div>
+          <textarea id="keywordsArea" rows="6" placeholder="nhạc chill&#10;lofi chill&#10;..."></textarea>
+        </div>
+        <div class="source-block">
+          <div class="source-head">
+            <label>data/video_links.txt — mỗi dòng 1 link</label>
+            <button class="btn ghost" id="saveVideos">Lưu</button>
+          </div>
+          <textarea id="videosArea" rows="5" placeholder="https://www.youtube.com/watch?v=..."></textarea>
+        </div>
+        <div class="source-block">
+          <div class="source-head">
+            <label>data/tiktok_links.txt — mỗi dòng 1 link TikTok</label>
+            <button class="btn ghost" id="saveTiktokLinks">Lưu</button>
+          </div>
+          <textarea id="tiktokArea" rows="5" placeholder="https://www.tiktok.com/@user/video/..."></textarea>
+        </div>
+        <div class="source-block">
+          <div class="source-head">
+            <label>data/video_comments.txt — mỗi section [video_id/url], mỗi dòng 1 comment</label>
+            <button class="btn ghost" id="saveVideoComments">Lưu</button>
+          </div>
+          <textarea id="videoCommentsArea" rows="10" placeholder="[fD2qcR79S20]&#10;Comment 1&#10;Comment 2"></textarea>
+        </div>
+      </details>
+    </section>
+
+    <!-- CỘT PHẢI: theo dõi -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Theo dõi</h2>
+        <div class="head-actions">
+          <button class="btn ghost" id="refreshJobs">Làm mới</button>
+        </div>
+      </div>
+
+      <div class="subhead">Bản thiết lập</div>
+      <pre id="setupLog" class="log-box setup-box">Bấm "Thiết lập" để xem trước cấu hình từng profile…</pre>
+
+      <div class="subhead">Lịch hẹn</div>
+      <div id="scheduleList" class="schedule-list">
+        <div class="empty small">Chưa có lịch hẹn.</div>
+      </div>
+
+      <div class="subhead">Công việc</div>
+      <div id="jobList" class="job-list">
+        <div class="empty small">Chưa có công việc nào.</div>
+      </div>
+
+      <div class="subhead">
+        Log trực tiếp
+        <span id="logJobLabel" class="muted"></span>
+      </div>
+      <pre id="logBox" class="log-box">Chọn một công việc để xem log…</pre>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=20260619a"></script>
+</body>
+</html>
