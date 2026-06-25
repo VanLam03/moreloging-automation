@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "platform": "youtube",
+    "keyword": "Nguyện kiếp sau khangmusicc",
+    "idChannel": "khangmusicc",
+    "videoDuration": 246,
+    "comments": [
+      "Hay quá!",
+      "Xem cuốn thật.",
+      "Nội dung chất lượng.",
+      "Làm rất có tâm.",
+      "Xem không bị chán.",
+      "Quá đỉnh."
+    ]
+  },
+  {
+    "id": 2,
+    "platform": "tiktok",
+    "keyword": "3 1 0 7 giọng Quảng Trị",
+    "idChannel": "leegnuh",
+    "videoDuration": 31,
+    "comments": [
+      "Hay quá!",
+      "Xem cuốn thật.",
+      "Nội dung chất lượng.",
+      "Làm rất có tâm.",
+      "Xem không bị chán.",
+      "Quá đỉnh."
+    ]
+  }
+]

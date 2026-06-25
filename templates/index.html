@@ -168,6 +168,20 @@
         </div>
         <div class="source-block">
           <div class="source-head">
+            <label>data/channels.txt — mỗi dòng 1 kênh ([nền tảng]|[id kênh])</label>
+            <button class="btn ghost" id="saveChannels">Lưu</button>
+          </div>
+          <textarea id="channelsArea" rows="5" placeholder="youtube|khangmusicc&#10;tiktok|username"></textarea>
+        </div>
+        <div class="source-block">
+          <div class="source-head">
+            <label>data/interaction_farming.json — cấu hình cày tương tác</label>
+            <button class="btn ghost" id="saveFarming">Lưu</button>
+          </div>
+          <textarea id="farmingArea" rows="10" placeholder='[&#10;  {&#10;    "id": 1,&#10;    "keyword": "từ khóa tìm kiếm",&#10;    "idChannel": "khangmusicc",&#10;    "videoDuration": 180,&#10;    "comments": ["Hay quá!"]&#10;  }&#10;]'></textarea>
+        </div>
+        <div class="source-block">
+          <div class="source-head">
             <label>data/video_comments.txt — mỗi section [video_id/url], mỗi dòng 1 comment</label>
             <button class="btn ghost" id="saveVideoComments">Lưu</button>
           </div>

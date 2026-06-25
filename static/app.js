@@ -163,10 +163,12 @@ function makeStepRow(preset = {}) {
       </label>
     </div>
     <div class="dur-wrap">
-      <input class="dur-min" type="number" min="1" title="Tối thiểu (giây)" value="${preset.durMin ?? preset.durationSec ?? 10}" />
-      <small>–</small>
-      <input class="dur-max" type="number" min="1" title="Tối đa (giây)" value="${preset.durMax ?? preset.durationSec ?? 10}" />
-      <small>giây</small>
+      <span class="dur-inputs" style="display: inline-flex; align-items: center; gap: 4px;">
+        <input class="dur-min" type="number" min="1" title="Tối thiểu (giây)" value="${preset.durMin ?? preset.durationSec ?? 10}" />
+        <small>–</small>
+        <input class="dur-max" type="number" min="1" title="Tối đa (giây)" value="${preset.durMax ?? preset.durationSec ?? 10}" />
+        <small>giây</small>
+      </span>
       <label class="live-lbl" title="Xem live từ đầu tới lúc live kết thúc">
         <input type="checkbox" class="live-full" ${preset.liveFull ? "checked" : ""} />
         Live: xem live
@@ -179,6 +181,7 @@ function makeStepRow(preset = {}) {
   const rndQ = row.querySelector(".rnd-q");
   const rndLbl = row.querySelector(".rnd-q-lbl");
   const liveLbl = row.querySelector(".live-lbl");
+  const durInputs = row.querySelector(".dur-inputs");
 
   if (preset.type) typeSel.value = preset.type;
   if (preset.query) queryInput.value = preset.query;
@@ -189,9 +192,12 @@ function makeStepRow(preset = {}) {
     const isSearch = t === "search";
     const isOpenVideo = t === "open_video";
     const isOpenTiktok = t === "open_video_tiktok";
+    const isFindChannel = t === "find_channel";
+    const isInteractionFarming = t === "interaction_farming";
     const supportsRandomToggle = isSearch;
     rndLbl.style.display = supportsRandomToggle ? "flex" : "none";
     liveLbl.style.display = isOpenTiktok ? "flex" : "none";
+    durInputs.style.display = isInteractionFarming ? "none" : "inline-flex";
     rndLbl.title = isOpenTiktok
       ? "Lấy ngẫu nhiên 1 link từ tiktok_links.txt"
       : "Lấy ngẫu nhiên 1 từ khóa từ keywords.txt";
@@ -203,6 +209,14 @@ function makeStepRow(preset = {}) {
       rndQ.checked = false;
       queryInput.disabled = true;
       queryInput.placeholder = "Link random từ tiktok_links.txt";
+    } else if (isFindChannel) {
+      rndQ.checked = false;
+      queryInput.disabled = true;
+      queryInput.placeholder = "Kênh random từ channels.txt";
+    } else if (isInteractionFarming) {
+      rndQ.checked = false;
+      queryInput.disabled = true;
+      queryInput.placeholder = "Theo interaction_farming.json";
     } else if (!isSearch) {
       queryInput.disabled = true;
       queryInput.placeholder = "—";
@@ -244,8 +258,7 @@ function collectSteps() {
     let query = r.querySelector(".query").value.trim();
     const liveFull = !!r.querySelector(".live-full")?.checked;
     if (type === "search" && random) query = "";
-    if (type === "open_video_tiktok") {
-      // TikTok luôn random từ file.
+    if (type === "open_video_tiktok" || type === "find_channel" || type === "interaction_farming") {
       random = true;
       query = "";
     }
@@ -523,9 +536,16 @@ function renderStepLine(idx, step) {
     extra = step.url ? ` ${step.url}` : "";
     if (step.random) extra += " (đã chốt từ tiktok_links.txt)";
     if (step.liveFull) extra += " (live: xem hết phiên)";
+  } else if (step.type === "find_channel") {
+    extra = step.query ? ` ${step.query}` : "";
+    if (step.random) extra += " (đã chốt từ channels.txt)";
+  } else if (step.type === "interaction_farming") {
+    extra = " (tuần tự theo interaction_farming.json)";
   }
   let dur = "";
-  if (step.durationSec) {
+  if (step.type === "interaction_farming") {
+    dur = "";
+  } else if (step.durationSec) {
     const ranged = step.durMin != null && step.durMax != null && step.durMin !== step.durMax;
     dur = ranged
       ? ` — ${step.durationSec}s (random ${step.durMin}–${step.durMax}s)`
@@ -814,6 +834,10 @@ async function loadWordlists() {
   if (t.ok && $("#tiktokArea")) $("#tiktokArea").value = t.content;
   const vc = await api("/api/wordlist/video_comments");
   if (vc.ok && $("#videoCommentsArea")) $("#videoCommentsArea").value = vc.content;
+  const ch = await api("/api/wordlist/channels");
+  if (ch.ok && $("#channelsArea")) $("#channelsArea").value = ch.content;
+  const fm = await api("/api/wordlist/farming");
+  if (fm.ok && $("#farmingArea")) $("#farmingArea").value = fm.content;
 }
 
 async function saveWordlist(name, textareaId, btn) {
@@ -1032,6 +1056,12 @@ function setupEvents() {
   $("#saveTiktokLinks")?.addEventListener("click", (e) => saveWordlist("tiktok_links", "#tiktokArea", e.target));
   $("#saveVideoComments")?.addEventListener("click", (e) =>
     saveWordlist("video_comments", "#videoCommentsArea", e.target)
+  );
+  $("#saveChannels")?.addEventListener("click", (e) =>
+    saveWordlist("channels", "#channelsArea", e.target)
+  );
+  $("#saveFarming")?.addEventListener("click", (e) =>
+    saveWordlist("farming", "#farmingArea", e.target)
   );
 }
 

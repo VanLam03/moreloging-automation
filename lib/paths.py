@@ -18,6 +18,8 @@ KEYWORDS_PATH = DATA_DIR / "keywords.txt"
 VIDEO_LINKS_PATH = DATA_DIR / "video_links.txt"
 VIDEO_COMMENTS_PATH = DATA_DIR / "video_comments.txt"
 TIKTOK_LINKS_PATH = DATA_DIR / "tiktok_links.txt"
+CHANNELS_PATH = DATA_DIR / "channels.txt"
+FARMING_PATH = DATA_DIR / "interaction_farming.json"
 
 UI_STATE_PATH = STATE_DIR / "ui_config.json"
 HISTORY_PATH = STATE_DIR / "history.json"

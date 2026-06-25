@@ -31,6 +31,8 @@ from lib.paths import (
     VIDEO_COMMENTS_PATH,
     VIDEO_LINKS_PATH,
     TIKTOK_LINKS_PATH,
+    CHANNELS_PATH,
+    FARMING_PATH,
 )
 from lib.playback import DEFAULT_PLAYBACK, normalize_playback
 from lib.planner import list_profiles_from_api
@@ -105,6 +107,8 @@ def api_config():
                 {"type": "watch_first", "label": "Xem video đầu tiên"},
                 {"type": "open_video", "label": "Mở video (link từ file)"},
                 {"type": "open_video_tiktok", "label": "Mở video TikTok (link từ file)"},
+                {"type": "find_channel", "label": "Tìm kênh"},
+                {"type": "interaction_farming", "label": "Cày tương tác"},
             ],
             "wordlistRev": wordlist_revision(),
             "playbackDefaults": DEFAULT_PLAYBACK,
@@ -256,6 +260,8 @@ WORDLISTS = {
     "videos": VIDEO_LINKS_PATH,
     "video_comments": VIDEO_COMMENTS_PATH,
     "tiktok_links": TIKTOK_LINKS_PATH,
+    "channels": CHANNELS_PATH,
+    "farming": FARMING_PATH,
 }
 
 

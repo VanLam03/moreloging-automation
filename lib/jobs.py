@@ -12,10 +12,10 @@ from typing import Any
 from urllib.parse import quote_plus
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from lib.paths import KEYWORDS_PATH, TIKTOK_LINKS_PATH, VIDEO_COMMENTS_PATH, VIDEO_LINKS_PATH
+from lib.paths import KEYWORDS_PATH, TIKTOK_LINKS_PATH, VIDEO_COMMENTS_PATH, VIDEO_LINKS_PATH, CHANNELS_PATH, FARMING_PATH
 from lib.planner import build_session_plan, load_history, record_session_completed
 from lib.runner import run_plan
-from lib.wordlists import read_keywords, read_lines, read_tiktok_links, read_video_links
+from lib.wordlists import read_keywords, read_lines, read_tiktok_links, read_video_links, read_channels
 
 YOUTUBE = "https://www.youtube.com"
 LIVE_TIKTOK_MAX_PARALLEL = 20
@@ -42,7 +42,7 @@ def estimate_plan_seconds(plan: dict[str, Any]) -> int:
 def wordlist_revision() -> str:
     """Fingerprint nội dung file random (đổi file → đổi rev)."""
     h = hashlib.sha256()
-    for path in (KEYWORDS_PATH, VIDEO_LINKS_PATH, VIDEO_COMMENTS_PATH, TIKTOK_LINKS_PATH):
+    for path in (KEYWORDS_PATH, VIDEO_LINKS_PATH, VIDEO_COMMENTS_PATH, TIKTOK_LINKS_PATH, CHANNELS_PATH, FARMING_PATH):
         h.update(path.name.encode())
         h.update(path.read_bytes() if path.exists() else b"")
     return h.hexdigest()[:16]
@@ -77,6 +77,7 @@ def build_custom_plan(
     keywords = read_keywords()
     video_links = read_video_links()
     tiktok_links = read_tiktok_links()
+    channels = read_channels()
 
     for spec in steps_spec:
         stype = spec.get("type")
@@ -151,6 +152,44 @@ def build_custom_plan(
                     "url": url,
                     "random": is_random,
                     "liveFull": bool(spec.get("liveFull")),
+                    **dur_meta,
+                }
+            )
+        elif stype == "find_channel":
+            yt_channels = []
+            for c in channels:
+                parts = c.split("|", 1)
+                if len(parts) == 2:
+                    p_name = parts[0].strip().lower()
+                    c_id = parts[1].strip()
+                    if p_name == "youtube":
+                        yt_channels.append(c_id)
+                else:
+                    yt_channels.append(c.strip())
+            
+            if not yt_channels:
+                raise ValueError("channels.txt rỗng hoặc không chứa dòng bắt đầu bằng 'youtube|'.")
+            
+            channel_id = random.choice(yt_channels)
+            query = f"@{channel_id}" if not channel_id.startswith("@") else channel_id
+            url = f"{YOUTUBE}/results?search_query={quote_plus(query)}"
+            steps.append(
+                {
+                    "id": "find_channel",
+                    "type": "find_channel",
+                    "platform": "youtube",
+                    "channelId": channel_id,
+                    "query": query,
+                    "url": url,
+                    "random": True,
+                    **dur_meta,
+                }
+            )
+        elif stype == "interaction_farming":
+            steps.append(
+                {
+                    "id": "interaction_farming",
+                    "type": "interaction_farming",
                     **dur_meta,
                 }
             )
