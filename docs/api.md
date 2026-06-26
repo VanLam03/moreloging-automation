@@ -1,27 +1,29 @@
-# REST API
+# REST API của Flask server
 
-Base URL: **http://127.0.0.1:5000**
+Base URL mặc định: **http://127.0.0.1:5000**
 
-Tất cả response JSON dạng `{ "ok": true/false, ... }`. Lỗi thường có `error` và HTTP 4xx/5xx.
+Tất cả response JSON của API đều ở định dạng dạng `{ "ok": true/false, ... }`. Nếu có lỗi xảy ra, mã HTTP 4xx/5xx được trả về kèm thông tin chi tiết qua trường `error`.
 
 ---
 
-## Profiles
+## 1. Profiles
 
 ### `GET /api/profiles`
-
-Danh sách profile từ MoreLogin Local API.
-
+* Lấy danh sách các profile hiện có được MoreLogin Desktop quản lý.
+* **Phản hồi mẫu:**
 ```json
-{ "ok": true, "profiles": [{ "envId": "...", "envName": "P-1" }] }
+{
+  "ok": true,
+  "profiles": [
+    { "envId": "env_abc123", "envName": "P-1" },
+    { "envId": "env_xyz789", "envName": "P-2" }
+  ]
+}
 ```
 
 ### `POST /api/profiles/export`
-
-Xuất Excel profile đã chọn.
-
-Body:
-
+* Xuất danh sách profiles được chọn ra định dạng file Excel.
+* **Payload mẫu:**
 ```json
 {
   "profiles": ["P-1", "P-2"],
@@ -29,63 +31,71 @@ Body:
   "withDetail": true
 }
 ```
-
-Response: file `.xlsx` (binary).
+* **Phản hồi:** Trả về file Excel dạng binary stream.
 
 ---
 
-## Cấu hình
+## 2. Cấu hình hệ thống
 
 ### `GET /api/config`
-
-Metadata cho dashboard: loại bước, `wordlistRev`, playback defaults.
-
+* Lấy metadata cho giao diện Dashboard bao gồm các cấu trúc bước chạy hành động, rev của kịch bản, và cấu hình mặc định.
+* **Phản hồi mẫu:**
 ```json
 {
   "ok": true,
-  "stepTypes": [{ "type": "home_browse", "label": "Lướt trang chủ" }],
-  "wordlistRev": "abc123...",
-  "playbackDefaults": { "skipAds": true, "postComment": true }
+  "stepTypes": [
+    { "type": "navigate", "label": "1. Truy cập nền tảng", "description": "..." },
+    { "type": "browse", "label": "2. Duyệt trang", "description": "...", "options": [...] }
+  ],
+  "wordlistRev": "f9a2b8e3c4...",
+  "playbackDefaults": {
+    "skipAds": true,
+    "skipAdsAfterSec": 5,
+    "skipAdsPollSec": 2,
+    "postComment": true,
+    "commentChance": 0.65
+  }
 }
 ```
 
 ---
 
-## Plan & chạy
+## 3. Quản lý kịch bản & Chạy
 
 ### `POST /api/preview`
-
-Dựng plan từ tasks (chưa chạy).
-
-Body:
-
+* Xem trước kịch bản của các profile (không lưu trữ, không chạy).
+* **Payload:**
 ```json
 {
   "tasks": [
     {
       "profile": "P-1",
-      "mode": "custom",
       "steps": [
-        { "type": "open_video", "random": true, "durMin": 120, "durMax": 300 }
+        { "type": "navigate" },
+        { "type": "search" },
+        { "type": "open_video" }
       ]
     }
   ]
 }
 ```
 
-Hoặc dùng plan có sẵn:
-
-```json
-{ "plans": [...], "humanMode": true, "playback": { "postComment": true } }
-```
-
 ### `POST /api/run`
-
-Chạy ngay. Body giống preview + `plans` đã build:
-
+* Ra lệnh chạy ngay lập tức cho danh sách các profile.
+* **Payload:**
 ```json
 {
-  "plans": [...],
+  "plans": [
+    {
+      "envId": "env_abc123",
+      "envName": "P-1",
+      "steps": [
+        { "type": "navigate" },
+        { "type": "search" },
+        { "type": "open_video" }
+      ]
+    }
+  ],
   "humanMode": true,
   "playback": {
     "skipAds": true,
@@ -95,93 +105,112 @@ Chạy ngay. Body giống preview + `plans` đã build:
   }
 }
 ```
-
-Response: `{ "ok": true, "jobId": "abc123" }`
+* **Phản hồi mẫu:** `{ "ok": true, "jobId": "a1b2c3d4e5" }`
 
 ### `POST /api/schedule`
-
-Hẹn giờ. Thêm `runAt` ISO local:
-
+* Đăng ký hẹn lịch chạy cho các profile.
+* **Payload:** Thêm trường `runAt` dạng ISO không múi giờ (Local Time):
 ```json
 {
   "plans": [...],
   "humanMode": true,
   "playback": {},
-  "runAt": "2026-06-18T14:30:00"
+  "runAt": "2026-06-26T15:30:00"
+}
+```
+* **Phản hồi mẫu:** `{ "ok": true, "scheduleIds": ["sched_123"] }`
+
+---
+
+## 4. Quản lý Lượt chạy (Jobs)
+
+### `GET /api/jobs`
+* Lấy danh sách tóm tắt toàn bộ các Job gần đây (loại trừ trường `logs` để tối ưu dung lượng).
+
+### `GET /api/jobs/<job_id>`
+* Lấy thông tin chi tiết và mảng **logs** thời gian thực của Job tương ứng.
+* **Phản hồi mẫu:**
+```json
+{
+  "ok": true,
+  "job": {
+    "id": "a1b2c3d4e5",
+    "status": "running",
+    "createdAt": "2026-06-26T15:00:00Z",
+    "currentProfile": "P-1",
+    "profiles": ["P-1", "P-2"],
+    "logs": [
+      "[15:00:01] Bắt đầu chạy 2 profile (tuần tự).",
+      "[15:00:05] [P-1] Đang mở profile..."
+    ]
+  }
 }
 ```
 
----
-
-## Jobs
-
-### `GET /api/jobs`
-
-Liệt kê job gần đây.
-
-### `GET /api/jobs/<job_id>`
-
-Chi tiết job + logs.
-
 ### `POST /api/jobs/<job_id>/stop`
-
-Yêu cầu dừng job đang chạy.
-
----
-
-## Lịch hẹn
-
-### `GET /api/schedules`
-
-Danh sách lịch đang chờ.
-
-### `POST /api/schedules/<sched_id>/cancel`
-
-Hủy một lịch (theo profile).
+* Ra lệnh dừng khẩn cấp cho Job đang hoạt động.
 
 ---
 
-## State UI
-
-### `GET /api/state`
-
-Đọc `state/ui_config.json`.
-
-### `POST /api/state`
-
-Lưu toàn bộ state từ dashboard.
-
----
-
-## Wordlists
+## 5. Wordlists (JSON Data)
 
 ### `GET /api/wordlist/<name>`
-
-| `name` | File |
-|--------|------|
-| `keywords` | `data/keywords.txt` |
-| `videos` | `data/video_links.txt` |
-| `tiktok_links` | `data/tiktok_links.txt` |
-| `video_comments` | `data/video_comments.txt` |
-
-Response: `{ "ok": true, "content": "..." }`
+* Lấy nội dung file dữ liệu cấu hình.
+* `<name>` được hỗ trợ:
+  * `farming`: Đọc file [interaction_farming.json](file:///c:/Users/ADMIN/moreloging-automation/data/interaction_farming.json)
+  * `actions_schema`: Đọc file [actions_schema.json](file:///c:/Users/ADMIN/moreloging-automation/data/actions_schema.json)
+* **Phản hồi mẫu:**
+```json
+{
+  "ok": true,
+  "content": "[ ... nội dung file JSON ... ]"
+}
+```
 
 ### `POST /api/wordlist/<name>`
-
-Body: `{ "content": "..." }`
-
-Response: `{ "ok": true, "wordlistRev": "..." }`
+* Cập nhật nội dung file dữ liệu cấu hình.
+* **Payload:** `{ "content": "[ ... chuỗi nội dung JSON mới ... ]" }`
+* **Phản hồi mẫu:** `{ "ok": true, "wordlistRev": "f9a2b8e3c4..." }`
 
 ---
 
-## MoreLogin Local API (tham chiếu)
+## 6. UI State (Trạng thái giao diện)
 
-Dashboard **không** gọi trực tiếp từ browser; `lib/runner.py` và scripts dùng:
+### `GET /api/state`
+* Đọc cấu hình giao diện Dashboard đã lưu trên đĩa (`state/ui_config.json`).
+* **Phản hồi mẫu:**
+```json
+{
+  "ok": true,
+  "state": {
+    "configs": { "P-1": { "include": true, "mode": "custom", "steps": [...] } },
+    "settings": { "humanMode": true, "playback": { ... } },
+    "schedule": { "mode": "now", "date": "2026-06-26", ... }
+  }
+}
+```
 
-| Endpoint | Mục đích |
-|----------|----------|
-| `POST /api/env/start` | Mở profile → `debugPort` |
-| `POST /api/env/close` | Đóng profile |
-| (profiles list) | Qua `lib/planner.py` / `morelogin_api.py` |
+### `POST /api/state`
+* Lưu trạng thái giao diện Dashboard (cấu hình profile, playback, lịch hẹn).
+* **Payload:** Toàn bộ đối tượng state cần lưu.
+* **Phản hồi mẫu:** `{ "ok": true }`
 
-Base: **http://127.0.0.1:40000**
+---
+
+## 7. Quản lý Lịch hẹn (Schedules)
+
+### `GET /api/schedules`
+* Lấy danh sách toàn bộ các phiên chạy đã hẹn lịch.
+* **Phản hồi mẫu:**
+```json
+{
+  "ok": true,
+  "schedules": [
+    { "id": "sched_123", "runAt": "2026-06-26T15:30:00", "profiles": ["P-1", "P-2"], "status": "pending" }
+  ]
+}
+```
+
+### `POST /api/schedules/<sched_id>/cancel`
+* Hủy một lịch hẹn chạy cụ thể.
+* **Phản hồi mẫu:** `{ "ok": true }`

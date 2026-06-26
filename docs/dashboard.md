@@ -1,171 +1,75 @@
 # Dashboard — Hướng dẫn giao diện
 
-URL: **http://127.0.0.1:5000**
+Phiên bản giao diện: **React SPA + Tailwind CSS v4**.
+URL mặc định: **http://127.0.0.1:5000**
 
 ---
 
-## Bố cục
+## Bố cục giao diện (Responsive Layout)
 
-| Cột trái | Cột phải |
-|----------|----------|
-| Tab profile, cấu hình bước, hẹn giờ, playback, Thiết lập, Chạy | Bản thiết lập, Lịch hẹn, Công việc, Log trực tiếp |
+Giao diện được tổ chức theo mô hình **Left Sidebar + Right Main Area** có khả năng co giãn linh hoạt:
 
----
-
-## 1. Profile
-
-- **Tab** — bấm để mở khu cấu hình profile đó.
-- **Ô tick trên tab** — đưa profile vào lượt chạy (viền xanh lá).
-- **Tải lại** — đọc lại danh sách từ MoreLogin API.
-- **Chọn tất cả / Bỏ chọn** — tick/bỏ tick mọi profile.
-- **📥 Xuất Excel** — xuất profile đã tick ra file `.xlsx`.
-
-Cấu hình mỗi profile được lưu tự động vào `state/ui_config.json`.
+* **Trên Desktop (màn hình lớn):**
+  * **Thanh Left Bar (Profiles):** Cố định ở lề trái (`w-80`), cuộn độc lập chứa danh sách các profile.
+  * **Bên phải (Vùng làm việc chính):** Cuộn dọc độc lập, chứa lưới grid gồm **Trình dựng kịch bản** (`lg:col-span-8`) và **Panel cấu hình/chạy** (`lg:col-span-4`).
+* **Trên Mobile/Tablet (màn hình nhỏ):**
+  * Thanh Left Bar mặc định ẩn đi để tiết kiệm không gian.
+  * Xuất hiện nút **Toggle Menu** (icon hamburger) trên Header để trượt mở Left Bar dưới dạng Overlay phủ mờ (Backdrop).
+  * Chạm ra ngoài vùng Left Bar hoặc bấm chọn một Profile bất kỳ sẽ tự động đóng Left Bar lại.
 
 ---
 
-## 2. Chế độ chạy
+## 1. Quản lý Profiles (Left Bar)
 
-### Tùy chỉnh
-
-Tự thêm/sửa/xóa các bước. Mỗi bước có:
-
-- **Loại bước** — dropdown (xem bảng bên dưới).
-- **Từ khóa** — chỉ dùng cho bước Tìm kiếm (hoặc 🎲 random từ file).
-- **Thời gian** — ô `min – max` giây; lúc Thiết lập/Chạy sẽ random trong khoảng.
-- **Live: xem live** — chỉ hiện với bước TikTok; xem đến hết phiên live (giới hạn an toàn 6 giờ).
-
-### Tự động chống trùng
-
-Planner chọn blueprint từ `config/task_pool.json`, tránh lặp với `state/history.json`. Không cần cấu hình bước thủ công.
+* **Danh sách Profile:** Hiển thị toàn bộ các profile nhận diện được từ MoreLogin API.
+* **Hộp tìm kiếm:** Gõ từ khóa để lọc nhanh tên profile mong muốn.
+* **Nút Làm mới 🔄:** Đọc lại danh sách profile trực tiếp từ MoreLogin Local API `:40000`.
+* **Nút Tất cả / Bỏ:** Chọn nhanh (tick) hoặc bỏ chọn toàn bộ profile.
+* **Checkbox trên từng dòng:** Đánh dấu đưa profile đó vào lượt chạy hiện tại.
 
 ---
 
-## 3. Các loại bước
+## 2. Trình dựng kịch bản (Scenario Builder)
 
-| Loại | `type` (API) | Nguồn dữ liệu | Thời gian |
-|------|--------------|---------------|-----------|
-| Lướt trang chủ | `home_browse` | `youtube.com` | Lướt trang chủ |
-| Tìm kiếm | `search` | Từ khóa tay hoặc 🎲 `keywords.txt` | Lướt trang kết quả |
-| Lướt kết quả | `results_browse` | URL kết quả bước search phía trên | Lướt thêm |
-| Xem video đầu tiên | `watch_first` | Click video trong kết quả | Xem video |
-| Mở video (link từ file) | `open_video` | Random `video_links.txt` | Xem video |
-| Mở video TikTok | `open_video_tiktok` | Random `tiktok_links.txt` | Xem video / live |
+Tại khung chính giữa, bạn có thể tự do xây dựng các bước hành động cho từng Profile được chọn:
 
-Bước chạy **tuần tự từ trên xuống**.
-
-### Nút hỗ trợ
-
-| Nút | Tác dụng |
-|-----|----------|
-| **+ Thêm bước** | Thêm bước cuối danh sách |
-| **Mẫu từ file** | Nạp workflow 4 bước YouTube mặc định cho profile đang chọn |
-| **Mẫu file → tất cả** | Áp workflow mẫu cho mọi profile |
-| **Sao chép sang…** | Copy cấu hình sang profile khác (nhập tên hoặc `all`) |
-
-Workflow mẫu mặc định (trong code):
-
-1. Lướt trang chủ `8–15s`
-2. Tìm kiếm 🎲 random `6–12s`
-3. Lướt kết quả `8–15s`
-4. Mở video random `120–300s`
+* **Tự do sắp xếp:** Thêm, xóa hoặc hoán đổi thứ tự các bước bằng các nút mũi tên lên/xuống (Kéo thả/di chuyển tự do).
+* **Copy cấu hình:** Nút **Sao chép** cho phép sao chép nhanh kịch bản đang thiết lập của profile hiện tại cho tất cả các profile khác.
 
 ---
 
-## 4. Thời điểm chạy
+## 3. Các loại bước hành động (Action Types)
 
-- **Chạy ngay** — gửi job ngay khi bấm ▶ Chạy.
-- **Hẹn giờ** — chọn ngày + giờ/phút/giây; có thể 🎲 random từng phần.
+| Loại bước | Mã định danh (`type`) | Các cấu hình tùy chọn |
+|-----------|------------------------|-----------------------|
+| **1. Truy cập nền tảng** | `navigate` | Tự động mở YouTube hoặc TikTok tương ứng |
+| **2. Duyệt trang** | `browse` | Chọn số lần cuộn trang, thời gian chờ `min–max` ngẫu nhiên |
+| **3. Tìm kiếm** | `search` | Tự động gõ từ khóa tìm kiếm (lấy từ kịch bản tương tác) |
+| **4. Mở kênh** | `open_channel` | Mở trang cá nhân của kênh chỉ định |
+| **5. Mở video & Tương tác** | `open_video` | Mở video, xem và tùy chọn thích, follow, lướt ngẫu nhiên, bình luận |
 
-Khi hẹn nhiều profile: mỗi profile một khung giờ **tuần tự** (P-2 = P-1 + thời gian ước tính).
-
----
-
-## 5. Quảng cáo & bình luận
-
-| Tuỳ chọn | Mặc định | Mô tả |
-|----------|----------|--------|
-| Tự bỏ qua quảng cáo | Bật | Bấm Skip sau N giây (YouTube) |
-| Bật bình luận | Bật | Gửi comment từ `video_comments.txt` |
-| Xác suất comment | 65% | Mỗi video có thể bỏ qua comment (random) |
-
-Xem chi tiết bình luận: [comments.md](comments.md).
+Các tham số động như từ khóa, link kênh, link video, danh sách comment sẽ được phân bổ tự động tuần tự từ dữ liệu file [interaction_farming.json](file:///c:/Users/ADMIN/moreloging-automation/data/interaction_farming.json).
 
 ---
 
-## 6. Chế độ tự nhiên
+## 4. Panel Cấu hình & Trực quan (Cột phải)
 
-Checkbox **🧑 Chế độ tự nhiên**:
+Được tổ chức thành 4 tab chức năng tiện lợi:
 
-- Gõ tìm kiếm thay vì `goto` URL.
-- Cuộn, hover thumbnail, tạm dừng video ngẫu nhiên.
+### Tab 1: Chạy (RunConfigPanel)
+* **Cấu hình Tự nhiên & Playback:** Bật/tắt chế độ tự nhiên (mô phỏng gõ phím, cuộn ngẫu nhiên), cấu hình bỏ qua quảng cáo sau N giây, tỷ lệ bình luận.
+* **Hẹn lịch kịch bản:** Chọn chạy ngay lập tức hoặc hẹn giờ chạy cụ thể (có hỗ trợ random giây/phút để tránh bị phát hiện).
+* **Nút Thiết lập 💾:** Biên dịch và chốt các giá trị ngẫu nhiên trước khi chạy.
+* **Nút Chạy ▶:** Gửi lệnh chạy hàng loạt các profile đã tick.
+* **Xuất dữ liệu Profile:** Xuất Excel danh sách profile kèm thông tin tài khoản, mật khẩu, proxy.
 
-**Lưu ý:** Bình luận chạy khi bật **Bật bình luận**, không bắt buộc bật chế độ tự nhiên (nhưng có thể kèm hành vi tự nhiên khi comment bật).
+### Tab 2: Đang chạy (ActiveJobsPanel)
+* Hiển thị danh sách các Lượt chạy đang hoạt động (Running), Đã dừng (Stopped) hoặc Đã xong.
+* Nút **Dừng** để ngắt tiến trình đang chạy.
+* **Live Log Viewport:** Hiển thị log chi tiết thời gian thực của từng profile (cơ chế tự động cập nhật mỗi 1.5 giây).
 
----
+### Tab 3: Dữ liệu (WordlistEditorPanel)
+* Cho phép sửa đổi trực tiếp dữ liệu [interaction_farming.json](file:///c:/Users/ADMIN/moreloging-automation/data/interaction_farming.json) và [actions_schema.json](file:///c:/Users/ADMIN/moreloging-automation/data/actions_schema.json) trực tiếp trên trình duyệt bằng trình soạn thảo JSON có kiểm tra cú pháp.
 
-## 7. Thiết lập & Chạy
-
-### 💾 Thiết lập
-
-- Chốt random: từ khóa, link video/TikTok, giây min–max.
-- Chốt giờ hẹn (nếu có).
-- Lưu `state/ui_config.json`.
-- In **Bản thiết lập** (cột phải).
-
-Ví dụ preview:
-
-```
-=== ĐÃ THIẾT LẬP (2 profile) ===
-🧑 Chế độ tự nhiên: BẬT
-⏭ Bỏ qua QC: sau 5s
-💬 Bình luận theo video_comments.txt: ~65% video
-
-▸ P-1  (tùy chỉnh)  — ⏰ Chạy ngay
-   1. Lướt trang chủ — 12s (random 8–15s)
-   2. Tìm kiếm "nhạc chill" (đã chốt từ keywords.txt) — 9s
-   3. Lướt kết quả — 11s
-   4. Mở video https://youtube.com/watch?v=... (đã chốt từ video_links.txt) — 180s
-```
-
-### ▶ Chạy
-
-- Dùng plan đã Thiết lập (random đã chốt).
-- Nếu sửa `data/*.txt` sau Thiết lập mà chưa Thiết lập lại, hệ thống có thể tự đọc file mới khi Chạy (tùy `wordlistRev`).
-
----
-
-## 8. Nguồn random (editor trên UI)
-
-Mục **📝 Chỉnh từ khóa & link video**:
-
-| File | Mục đích |
-|------|----------|
-| `data/keywords.txt` | Từ khóa tìm kiếm |
-| `data/video_links.txt` | Link YouTube |
-| `data/tiktok_links.txt` | Link TikTok |
-| `data/video_comments.txt` | Comment theo video |
-
-Sửa → **Lưu** → **Thiết lập** lại.
-
----
-
-## 9. Theo dõi (cột phải)
-
-| Mục | Mô tả |
-|-----|--------|
-| **Bản thiết lập** | Preview plan + random đã chốt |
-| **Lịch hẹn** | Từng profile một dòng, nút **Hủy** riêng |
-| **Công việc** | Job đang chạy / xong / lỗi, nút **Dừng** |
-| **Log trực tiếp** | Log chi tiết (~1.5s/lần cập nhật) |
-
----
-
-## 10. TikTok Live song song
-
-Khi **bất kỳ profile nào** trong job có bước `open_video_tiktok` + **Live: xem live**:
-
-- Các profile chạy **song song** (tối đa **20** profile cùng lúc).
-- Job thường (YouTube, TikTok không live) vẫn chạy **tuần tự**.
-
-Log: `Bắt đầu chạy N profile (song song cho live TikTok, tối đa 20).`
+### Tab 4: Lịch hẹn (ScheduleListPanel)
+* Quản lý các phiên chạy đã hẹn lịch chờ trong tương lai, cho phép Hủy lịch hẹn riêng lẻ.

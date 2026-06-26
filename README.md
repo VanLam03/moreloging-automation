@@ -46,8 +46,8 @@ python app.py
 | Tài liệu | Nội dung |
 |----------|----------|
 | [docs/dashboard.md](docs/dashboard.md) | Giao diện, quy trình Thiết lập → Chạy, các loại bước |
-| [docs/data-files.md](docs/data-files.md) | `keywords.txt`, `video_links.txt`, `video_comments.txt`, `tiktok_links.txt` |
-| [docs/comments.md](docs/comments.md) | Hệ thống bình luận YouTube theo video |
+| [docs/data-files.md](docs/data-files.md) | `interaction_farming.json`, `actions_schema.json` |
+| [docs/comments.md](docs/comments.md) | Hệ thống bình luận YouTube/TikTok theo kịch bản |
 | [docs/architecture.md](docs/architecture.md) | Kiến trúc, luồng chạy, file trong `lib/` |
 | [docs/api.md](docs/api.md) | REST API của Flask server |
 | [docs/scripts.md](docs/scripts.md) | CLI: tạo profile, proxy, export, chạy session |
@@ -66,23 +66,24 @@ python app.py
 
 ### Các loại bước (chế độ Tùy chỉnh)
 
-| Bước | Mô tả |
-|------|--------|
-| Lướt trang chủ | Ở `youtube.com`, lướt `min–max` giây |
-| Tìm kiếm | Mở kết quả search; 🎲 random từ `keywords.txt` |
-| Lướt kết quả | Lướt trang kết quả của bước Tìm kiếm phía trên |
-| Xem video đầu tiên | Click video đầu / random trong kết quả, xem `min–max` giây |
-| Mở video (link từ file) | Mở random từ `video_links.txt`, xem `min–max` giây |
-| Mở video TikTok (link từ file) | Mở random từ `tiktok_links.txt`; có thể bật **Live: xem live** |
+| Bước | `type` (API) | Mô tả |
+|------|--------------|-------|
+| Truy cập nền tảng | `navigate` | Điều hướng trang đến YouTube hoặc TikTok |
+| Duyệt trang | `browse` | Scroll, lướt ngẫu nhiên mô phỏng người thật |
+| Tìm kiếm | `search` | Nhập từ khóa tìm kiếm (lấy từ kịch bản tương tác) |
+| Mở kênh | `open_channel` | Tìm và mở trang profile/kênh chỉ định |
+| Mở video & Tương tác | `open_video` | Mở video, xem và thực hiện thích/follow/comment |
 
-Nút **Mẫu từ file** / **Mẫu file → tất cả** nạp nhanh workflow 4 bước YouTube mặc định (home → search random → results → open video random).
+Các dữ liệu như từ khóa, link kênh, link video, danh sách comment đều được lấy tương ứng từ file `data/interaction_farming.json` tùy theo thứ tự video đang tương tác.
 
-### Quảng cáo & bình luận
+Nút **Sao chép** trên UI hỗ trợ copy nhanh cấu hình kịch bản của profile đang sửa sang tất cả các profile khác.
 
-Trong mục **⚙️ Quảng cáo & bình luận**:
+### Cấu hình Tự nhiên & Playback
 
-- **Tự bỏ qua quảng cáo** — bấm Skip sau N giây khi xem YouTube.
-- **Bật bình luận** — lấy câu từ `video_comments.txt` theo `video_id`, gửi xong tự xóa khỏi file. Chi tiết: [docs/comments.md](docs/comments.md).
+Trong mục **⚙️ Cấu hình Tự nhiên & Playback**:
+
+- **Tự động skip Ads quảng cáo** — bấm Skip sau N giây khi xem YouTube.
+- **Tự động bình luận ngẫu nhiên** — gửi bình luận từ bể comment được định nghĩa trong `interaction_farming.json`, có cơ chế chống trùng qua `state/used_comments.json`. Chi tiết: [docs/comments.md](docs/comments.md).
 
 ### Quy trình chuẩn
 
@@ -102,12 +103,16 @@ Trong mục **⚙️ Quảng cáo & bình luận**:
 app.py                 # Flask server — entry chính
 requirements.txt
 lib/                   # Logic lõi (jobs, runner, comments, …)
-config/                # task_pool.json, personas.json (chế độ tự động)
-data/                  # File nguồn: từ khóa, link, comment
+config/                # Cấu hình phụ trợ
+data/                  # Kịch bản JSON (interaction_farming.json, actions_schema.json)
 scripts/               # CLI tiện ích
-templates/             # HTML dashboard
-static/                # JS + CSS
-state/                 # Runtime (ui_config, history, comment_usage) — gitignore
+frontend/              # Mã nguồn giao diện React (TS + Tailwind CSS v4)
+  src/
+    App.tsx            # Root component: state, hooks, logic API
+    types.ts           # Interface TypeScript dùng chung
+    components/        # 6 component con chuyên trách
+static/                # Chứa file build tĩnh (static/dist)
+state/                 # Runtime (ui_config.json, used_comments.json) — gitignore
 docs/                  # Tài liệu chi tiết
 ```
 
@@ -132,9 +137,9 @@ Xem đầy đủ: [docs/scripts.md](docs/scripts.md).
 | Hiện tượng | Xử lý |
 |------------|--------|
 | MoreLogin chưa sẵn sàng | Mở Desktop + đăng nhập → **Tải lại** |
-| Không comment | Bật checkbox bình luận; video phải có section trong `video_comments.txt` |
-| Random vẫn cũ | **Lưu file** (`Ctrl+S`) → **Thiết lập** lại |
+| Không comment | Bật checkbox bình luận; video phải cấu hình `comments` trong `interaction_farming.json` |
+| Random vẫn cũ | Lưu file trong tab Dữ liệu → **Thiết lập** lại |
 | Timeout `domcontentloaded` | Kiểm tra proxy/mạng; thử mở profile thủ công |
-| Sửa code không thấy đổi | Restart `python app.py` hoặc **Ctrl+F5** |
+| Sửa code UI không đổi | Chạy `npm run build` trong `frontend/` để đóng gói lại |
 
 Chi tiết: [docs/troubleshooting.md](docs/troubleshooting.md).

@@ -1,120 +1,53 @@
-# Hệ thống bình luận YouTube
+# Hệ thống bình luận tự động
 
-Bình luận tự động khi profile **xem video YouTube** (bước `open_video` hoặc `watch_first`), không áp dụng TikTok.
-
----
-
-## Bật / tắt
-
-Trên dashboard → **⚙️ Quảng cáo & bình luận**:
-
-- **Bật bình luận theo video_comments.txt** — master switch.
-- **Xác suất comment** — % video thực sự comment (mặc định 65%).
-
-Cài đặt lưu trong `state/ui_config.json` → `settings.playback`.
+Hệ thống hỗ trợ gửi bình luận tự động khi các profile thực thi hành động xem video (trong bước `open_video` của cả YouTube và TikTok).
 
 ---
 
-## Nguồn comment: `data/video_comments.txt`
+## 1. Bật / tắt
 
-```
-[video_id_hoặc_url]
-Câu comment 1
-Câu comment 2
-```
+Trên Dashboard → **⚙️ Cấu hình Tự nhiên & Playback**:
+* **Tự động bình luận ngẫu nhiên** — Công tắc chính để bật/tắt tính năng gửi bình luận.
+* **Tỷ lệ bình luận** — Tỷ lệ phần trăm video thực sự được gửi bình luận (ví dụ: mặc định là 65% số video).
 
-Ví dụ:
-
-```
-[fD2qcR79S20]
-Hay quá!
-Nghe chill thật
-
-[https://www.youtube.com/watch?v=Xw0gr1AR9M4]
-Video hay quá
-```
-
-Hệ thống chuẩn hoá `video_id` từ URL (`watch?v=...` hoặc `youtu.be/...`).
+Cài đặt này được lưu trữ trong `state/ui_config.json` -> `settings.playback`.
 
 ---
 
-## Luồng khi chạy
+## 2. Nguồn bình luận: `data/interaction_farming.json`
 
-```
-Đang xem video (human_watch)
-  → ~45–72% thời gian xem: chọn comment
-  → pick_comment(profile, video_url)
-  → post_youtube_comment(page, text)
-  → thành công: confirm_comment_used → xóa câu khỏi file
-  → thất bại: cancel_comment_pick → giữ queue
-```
+Bể chứa câu bình luận được cấu hình trực tiếp theo từng mục video trong file [interaction_farming.json](file:///c:/Users/ADMIN/moreloging-automation/data/interaction_farming.json) ở trường `comments`:
 
-**Log thường thấy:**
-
-```
-[P-3] Bình luận video [fD2qcR79S20]
-[P-3] Đã bình luận: Hay quá!…
-```
-
-**Bỏ qua:**
-
-```
-[P-3] Bỏ qua bình luận (không còn câu / profile đã comment video)
+```json
+{
+  "platform": "youtube",
+  "idChannel": "@lofigirl",
+  "comments": [
+    "Nghe nhạc học bài tập trung quá",
+    "Giai điệu thư giãn thật sự",
+    "Bài này chill thế"
+  ]
+}
 ```
 
 ---
 
-## Quy tắc phân phối
+## 3. Cơ chế chống trùng bình luận: `state/used_comments.json`
 
-| Quy tắc | Chi tiết |
-|---------|----------|
-| Theo video | Mỗi section = một video, queue comment riêng |
-| Theo profile | Mỗi profile comment **tối đa 1 lần** / video |
-| Random câu | `random.choice` trong queue còn lại |
-| Sau khi gửi | Câu bị xóa khỏi `video_comments.txt` + đánh dấu trong `comment_usage.json` |
-
----
-
-## State: `state/comment_usage.json`
-
-Lưu:
-
-- `profile_video_used` — profile nào đã comment video nào.
-- `video_queues` — comment còn lại (sync với file).
-- `pending` — comment đang chờ confirm (tránh double-pick).
-
-Có thể xóa file này để reset (profile được comment lại video cũ).
+Để tránh việc một profile gửi đi gửi lại cùng một câu bình luận hoặc spam lặp lại trên cùng một kênh, hệ thống sử dụng cơ chế khóa trạng thái:
+* Trạng thái đã sử dụng được lưu tại [used_comments.json](file:///c:/Users/ADMIN/moreloging-automation/state/used_comments.json) dưới dạng mảng các khóa duy nhất theo định dạng: `{platform}::{channel_id}::{nội_dung_bình_luận}`.
+* **Luồng phân phối:**
+  1. Khi đến mốc thời gian ngẫu nhiên trong khoảng thời gian xem video (khoảng 10% đến 90% thời lượng xem).
+  2. Hệ thống đọc danh sách khóa đã dùng từ `used_comments.json`.
+  3. Lọc ra các câu bình luận chưa từng được gửi cho kênh này bởi bất cứ profile nào.
+  4. Lựa chọn ngẫu nhiên một câu chưa dùng để tiến hành bình luận.
+  5. Nếu gửi thành công, ghi nhận khóa mới vào `used_comments.json`.
+  6. Nếu toàn bộ bể bình luận của kênh đã được sử dụng hết, hệ thống sẽ tự động chọn ngẫu nhiên lại một câu từ bể cũ để tiếp tục nhằm tránh bị thiếu log.
 
 ---
 
-## Điều kiện comment thành công
-
-1. Checkbox **Bật bình luận** đang bật.
-2. Video đang xem có section trong `video_comments.txt`.
-3. Còn câu comment trong queue.
-4. Profile chưa comment video đó trước đó.
-5. Random xác suất pass (`commentChance`).
-6. YouTube hiển thị ô comment (đã đăng nhập, không bị chặn).
-7. Thời gian xem đủ dài để tới mốc ~45–72%.
-
----
-
-## Hành vi kèm theo (không phải bước workflow)
-
-Khi bật bình luận, code gọi `human_watch()` có thể kèm:
-
-- **Lướt phần bình luận** — scroll xuống vùng comment (~45% thời gian xem).
-- **Tạm dừng video** — nếu chế độ tự nhiên bật hoặc chạy chung `human_watch`.
-
-Đây là hành vi nội bộ trong `lib/humanize.py`, không phải bước riêng trên dashboard.
-
----
-
-## Module liên quan
-
-| File | Vai trò |
-|------|---------|
-| `lib/comments.py` | Đọc file, `CommentAssigner`, gửi comment Playwright |
-| `lib/humanize.py` | `human_watch` — lên lịch comment khi xem |
-| `lib/playback.py` | `postComment`, `commentChance` defaults |
-| `lib/runner.py` | Truyền `playback` + `video_url` vào watch |
+## 4. Điều kiện để gửi bình luận thành công
+1. Đã bật tùy chọn **Tự động bình luận ngẫu nhiên** trên bảng điều khiển.
+2. Mục video đang xem trong `interaction_farming.json` có định nghĩa danh sách `comments`.
+3. Vượt qua kiểm tra xác suất ngẫu nhiên (`commentChance`).
+4. Profile đã đăng nhập vào nền tảng thành công và có ô bình luận hiển thị trên giao diện trình duyệt.

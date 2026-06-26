@@ -31,7 +31,7 @@
 |------------|-------------|------------|
 | `navigating to ... domcontentloaded` timeout | Mạng/proxy chậm, captcha, popup cookie | Kiểm tra proxy; mở profile tay vào cùng URL |
 | Không tìm thấy video | Trang chưa load / selector đổi | Xem log `Tìm thấy N video (URL hiện tại: ...)` |
-| `keywords.txt` / `video_links.txt` rỗng | File không có dòng active | Thêm ít nhất 1 dòng (không `#`) |
+| `interaction_farming.json` rỗng | File chưa có mục nào hoặc JSON không hợp lệ | Thêm ít nhất 1 mục (bao gồm `platform`, `keyword`, `idChannel`) |
 | Skip QC không hoạt động | Không có nút Skip / chưa đủ thời gian chờ | Tăng *Chờ tối thiểu* trong playback |
 
 ---
@@ -40,9 +40,9 @@
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |------------|-------------|------------|
-| Không thấy log bình luận | Checkbox tắt | Bật **Bật bình luận** trong ⚙️ Quảng cáo & bình luận |
-| `Bỏ qua bình luận (không còn câu...)` | Không có section khớp `video_id` | Thêm `[video_id]` trong `video_comments.txt` |
-| Profile đã comment video | `comment_usage.json` | Xóa `state/comment_usage.json` để reset (cẩn thận) |
+| Không thấy log bình luận | Checkbox tắt | Bật **Tự động bình luận ngẫu nhiên** trong ⚙️ Cấu hình Tự nhiên & Playback |
+| `Bỏ qua bình luận (không còn câu...)` | Mục video không có trường `comments` | Thêm mảng `comments` vào mục tương ứng trong `interaction_farming.json` |
+| Profile đã comment video | `used_comments.json` | Xóa `state/used_comments.json` để reset (cẩn thận) |
 | `Không thấy ô bình luận` | Chưa đăng nhập YT / UI đổi | Đăng nhập profile; kiểm tra tay trên browser |
 | Comment xong nhưng không thấy trên YT | Gửi thất bại / moderation | Xem log `Không gửi được bình luận` |
 
@@ -52,7 +52,7 @@
 
 | Hiện tượng | Cách xử lý |
 |------------|------------|
-| `tiktok_links.txt rỗng` | Thêm link TikTok |
+| Không có mục TikTok trong `interaction_farming.json` | Thêm mục có `"platform": "tiktok"` vào `interaction_farming.json` |
 | Live không kết thúc | Có cap 6 giờ an toàn; bấm **Dừng** job |
 | Chỉ 5/20 profile chạy live | Đã nâng cap lên 20; kiểm tra `LIVE_TIKTOK_MAX_PARALLEL` trong `jobs.py` |
 
@@ -96,6 +96,6 @@ curl http://127.0.0.1:40000
 # Dashboard
 curl http://127.0.0.1:5000/api/profiles
 
-# Đọc wordlist
-curl http://127.0.0.1:5000/api/wordlist/keywords
+# Đọc dữ liệu kịch bản
+curl http://127.0.0.1:5000/api/wordlist/farming
 ```
