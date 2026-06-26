@@ -35,14 +35,14 @@ from lib.profile_export import export_by_names
 
 API_BASE = "http://127.0.0.1:40000"
 
-app = Flask(__name__, static_folder=str(ROOT / "static"))
+app = Flask(__name__, static_folder=str(ROOT / "static" / "dist"), static_url_path="")
 manager = JobManager(api_base=API_BASE)
 
 
 @app.after_request
 def add_no_cache_headers(resp):
     # Tránh trình duyệt giữ bản JS/CSS/HTML cũ trong lúc phát triển.
-    if request.path == "/" or request.path.startswith("/static/"):
+    if request.path == "/" or request.path.startswith("/assets/"):
         resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         resp.headers["Pragma"] = "no-cache"
         resp.headers["Expires"] = "0"
@@ -51,7 +51,7 @@ def add_no_cache_headers(resp):
 
 @app.get("/")
 def index():
-    return send_from_directory(ROOT / "templates", "index.html")
+    return send_from_directory(app.static_folder, "index.html")
 
 
 @app.get("/api/profiles")
