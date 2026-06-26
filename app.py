@@ -21,21 +21,16 @@ if hasattr(sys.stdout, "reconfigure"):
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
-from lib.jobs import JobManager, build_custom_plan, wordlist_revision
+from lib.jobs import JobManager, build_custom_plan, wordlist_revision, list_profiles_from_api
 from lib.paths import (
-    KEYWORDS_PATH,
     ROOT,
     STATE_DIR,
-    TASK_POOL_PATH,
     UI_STATE_PATH,
-    VIDEO_COMMENTS_PATH,
-    VIDEO_LINKS_PATH,
-    TIKTOK_LINKS_PATH,
-    CHANNELS_PATH,
     FARMING_PATH,
+    ACTIONS_SCHEMA_PATH,
 )
 from lib.playback import DEFAULT_PLAYBACK, normalize_playback
-from lib.planner import list_profiles_from_api
+
 from lib.profile_export import export_by_names
 
 API_BASE = "http://127.0.0.1:40000"
@@ -93,27 +88,21 @@ def api_profiles_export():
 
 @app.get("/api/config")
 def api_config():
-    pool = json.loads(TASK_POOL_PATH.read_text(encoding="utf-8"))
+    step_types = []
+    if ACTIONS_SCHEMA_PATH.exists():
+        try:
+            step_types = json.loads(ACTIONS_SCHEMA_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
     return jsonify(
         {
             "ok": True,
-            "searchQueries": pool.get("searchQueries", {}),
-            "browseDurationsSec": pool.get("browseDurationsSec", []),
-            "watchDurationsSec": pool.get("watchDurationsSec", []),
-            "stepTypes": [
-                {"type": "home_browse", "label": "Lướt trang chủ"},
-                {"type": "search", "label": "Tìm kiếm từ khóa"},
-                {"type": "results_browse", "label": "Lướt kết quả"},
-                {"type": "watch_first", "label": "Xem video đầu tiên"},
-                {"type": "open_video", "label": "Mở video (link từ file)"},
-                {"type": "open_video_tiktok", "label": "Mở video TikTok (link từ file)"},
-                {"type": "find_channel", "label": "Tìm kênh"},
-                {"type": "interaction_farming", "label": "Cày tương tác"},
-            ],
+            "stepTypes": step_types,
             "wordlistRev": wordlist_revision(),
             "playbackDefaults": DEFAULT_PLAYBACK,
         }
     )
+
 
 
 def _resolve_profiles(selected_names: list[str]) -> list[dict[str, str]]:
@@ -139,7 +128,7 @@ def _build_plans(body: dict) -> list[dict]:
 
     Hỗ trợ 2 dạng:
       - { "plans": [...] }  → dùng trực tiếp kế hoạch đã dựng sẵn (sau Thiết lập)
-      - { "tasks": [ {profile, mode, steps?}, ... ] }  → tự dựng (random resolve tại đây)
+      - { "tasks": [ {profile, steps?}, ... ] }  → tự dựng (dựng từ steps tùy chỉnh)
     """
     prebuilt = body.get("plans")
     if prebuilt:
@@ -158,31 +147,16 @@ def _build_plans(body: dict) -> list[dict]:
     all_profiles = list_profiles_from_api(API_BASE)
     by_name = {p["envName"]: p for p in all_profiles}
 
-    # Build trước các plan auto để planner dedup blueprint trong cùng batch.
-    auto_profiles = [
-        by_name[t["profile"]]
-        for t in tasks
-        if t.get("mode") == "auto" and t.get("profile") in by_name
-    ]
-    auto_map: dict[str, dict] = {}
-    if auto_profiles:
-        for plan in manager.build_auto_plans(auto_profiles):
-            auto_map[plan["envName"]] = plan
-
     plans: list[dict] = []
     for t in tasks:
         name = t.get("profile")
         prof = by_name.get(name)
         if not prof:
             continue
-        if t.get("mode") == "auto":
-            if name in auto_map:
-                plans.append(auto_map[name])
-        else:
-            steps_spec = t.get("steps", [])
-            if not steps_spec:
-                raise ValueError(f"Profile {name}: chế độ tùy chỉnh cần ít nhất 1 bước.")
-            plans.append(build_custom_plan(prof["envId"], name, steps_spec))
+        steps_spec = t.get("steps", [])
+        if not steps_spec:
+            raise ValueError(f"Profile {name}: chế độ tùy chỉnh cần ít nhất 1 bước.")
+        plans.append(build_custom_plan(prof["envId"], name, steps_spec))
 
     if not plans:
         raise ValueError("Không có profile hợp lệ nào để chạy.")
@@ -256,13 +230,10 @@ def api_job_stop(job_id: str):
 
 
 WORDLISTS = {
-    "keywords": KEYWORDS_PATH,
-    "videos": VIDEO_LINKS_PATH,
-    "video_comments": VIDEO_COMMENTS_PATH,
-    "tiktok_links": TIKTOK_LINKS_PATH,
-    "channels": CHANNELS_PATH,
     "farming": FARMING_PATH,
+    "actions_schema": ACTIONS_SCHEMA_PATH,
 }
+
 
 
 @app.get("/api/state")

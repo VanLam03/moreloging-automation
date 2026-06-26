@@ -1,0 +1,33 @@
+[
+  {
+    "type": "navigate",
+    "label": "1. Truy cập nền tảng",
+    "description": "Mở trang chủ của nền tảng tương ứng với video."
+  },
+  {
+    "type": "browse",
+    "label": "2. Duyệt trang",
+    "description": "Cuộn trang và di chuyển chuột ngẫu nhiên như người thật."
+  },
+  {
+    "type": "search",
+    "label": "3. Tìm kiếm",
+    "description": "Tìm kiếm từ khóa (keyword) của video trên thanh tìm kiếm."
+  },
+  {
+    "type": "open_channel",
+    "label": "4. Mở kênh",
+    "description": "Tìm kiếm và mở trang cá nhân của kênh (idChannel)."
+  },
+  {
+    "type": "open_video",
+    "label": "5. Mở video & Tương tác",
+    "description": "Mở video tương ứng và thực hiện các tương tác con.",
+    "options": [
+      {"name": "watch_full", "label": "Xem hết video (chờ videoDuration giây)", "default": true},
+      {"name": "like_follow", "label": "Thích & Theo dõi (Like/Follow) kênh", "default": true},
+      {"name": "browse_during", "label": "Cuộn lướt (Browse) khi xem", "default": true},
+      {"name": "comment", "label": "Bình luận (Comment) ngẫu nhiên", "default": true}
+    ]
+  }
+]

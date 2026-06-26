@@ -1,5 +1,0 @@
-# Danh sách link TikTok cho bước "Mở video TikTok".
-# Mỗi dòng 1 link (YouTube/khác). Dòng bắt đầu bằng # sẽ bị bỏ qua.
-# Ví dụ: https://www.tiktok.com/@user/video/1234567890
-
-https://www.tiktok.com/@aolon.vietnam/live

@@ -11,6 +11,7 @@ state/ui_config.json
 state/history.json
 state/latest_plan.json
 state/comment_usage.json
+state/used_comments.json
 data/profiles_export_*.xlsx
 
 # IDE
@@ -21,3 +22,6 @@ data/profiles_export_*.xlsx
 # OS
 Thumbs.db
 .DS_Store
+
+
+.agents/

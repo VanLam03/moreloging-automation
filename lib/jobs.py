@@ -6,16 +6,16 @@ import hashlib
 import random
 import threading
 import uuid
+import re
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import quote_plus
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from lib.paths import KEYWORDS_PATH, TIKTOK_LINKS_PATH, VIDEO_COMMENTS_PATH, VIDEO_LINKS_PATH, CHANNELS_PATH, FARMING_PATH
-from lib.planner import build_session_plan, load_history, record_session_completed
+import requests
+
+from lib.paths import FARMING_PATH, ACTIONS_SCHEMA_PATH
 from lib.runner import run_plan
-from lib.wordlists import read_keywords, read_lines, read_tiktok_links, read_video_links, read_channels
 
 YOUTUBE = "https://www.youtube.com"
 LIVE_TIKTOK_MAX_PARALLEL = 20
@@ -42,10 +42,11 @@ def estimate_plan_seconds(plan: dict[str, Any]) -> int:
 def wordlist_revision() -> str:
     """Fingerprint nội dung file random (đổi file → đổi rev)."""
     h = hashlib.sha256()
-    for path in (KEYWORDS_PATH, VIDEO_LINKS_PATH, VIDEO_COMMENTS_PATH, TIKTOK_LINKS_PATH, CHANNELS_PATH, FARMING_PATH):
+    for path in (FARMING_PATH, ACTIONS_SCHEMA_PATH):
         h.update(path.name.encode())
         h.update(path.read_bytes() if path.exists() else b"")
     return h.hexdigest()[:16]
+
 
 
 def _resolve_dur(spec: dict[str, Any]) -> tuple[int, int, int]:
@@ -67,132 +68,11 @@ def build_custom_plan(
     env_name: str,
     steps_spec: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Dựng plan từ các bước người dùng cấu hình trên UI.
-
-    steps_spec mỗi phần tử: {type, query?, durationSec?, scrollTimes?}
-    type ∈ home_browse | search | results_browse | watch_first
-    """
+    """Dựng plan từ các bước người dùng cấu hình trên UI."""
     steps: list[dict[str, Any]] = []
-    last_results_url = None
-    keywords = read_keywords()
-    video_links = read_video_links()
-    tiktok_links = read_tiktok_links()
-    channels = read_channels()
-
     for spec in steps_spec:
-        stype = spec.get("type")
-        dur, dmin, dmax = _resolve_dur(spec)
-        dur_meta = {"durationSec": dur, "durMin": dmin, "durMax": dmax}
-
-        if stype == "home_browse":
-            steps.append({"id": "home_browse", "type": "home_browse", "url": YOUTUBE, **dur_meta})
-        elif stype == "search":
-            if spec.get("random"):
-                if not keywords:
-                    raise ValueError("keywords.txt rỗng — hãy thêm từ khóa.")
-                query = random.choice(keywords)
-            else:
-                query = (spec.get("query") or "").strip()
-            if not query:
-                continue
-            url = f"{YOUTUBE}/results?search_query={quote_plus(query)}"
-            last_results_url = url
-            steps.append(
-                {
-                    "id": "search",
-                    "type": "search",
-                    "query": query,
-                    "url": url,
-                    "random": bool(spec.get("random")),
-                    **dur_meta,
-                }
-            )
-        elif stype == "results_browse":
-            steps.append(
-                {
-                    "id": "results_browse",
-                    "type": "results_browse",
-                    "url": last_results_url,
-                    "scrollTimes": int(spec.get("scrollTimes", 3) or 3),
-                    **dur_meta,
-                }
-            )
-        elif stype == "watch_first":
-            steps.append(
-                {
-                    "id": "watch_first",
-                    "type": "watch_first",
-                    "pick": spec.get("pick", "first"),
-                    **dur_meta,
-                }
-            )
-        elif stype == "open_video":
-            if not video_links:
-                raise ValueError("video_links.txt rỗng — hãy thêm link video.")
-            url = spec.get("url") or random.choice(video_links)
-            steps.append(
-                {
-                    "id": "open_video",
-                    "type": "open_video",
-                    "url": url,
-                    "random": True,
-                    **dur_meta,
-                }
-            )
-        elif stype == "open_video_tiktok":
-            # TikTok luôn lấy link từ file tiktok_links.txt.
-            is_random = True
-            if not tiktok_links:
-                raise ValueError("tiktok_links.txt rỗng — hãy thêm link TikTok.")
-            url = random.choice(tiktok_links)
-            steps.append(
-                {
-                    "id": "open_video_tiktok",
-                    "type": "open_video_tiktok",
-                    "url": url,
-                    "random": is_random,
-                    "liveFull": bool(spec.get("liveFull")),
-                    **dur_meta,
-                }
-            )
-        elif stype == "find_channel":
-            yt_channels = []
-            for c in channels:
-                parts = c.split("|", 1)
-                if len(parts) == 2:
-                    p_name = parts[0].strip().lower()
-                    c_id = parts[1].strip()
-                    if p_name == "youtube":
-                        yt_channels.append(c_id)
-                else:
-                    yt_channels.append(c.strip())
-            
-            if not yt_channels:
-                raise ValueError("channels.txt rỗng hoặc không chứa dòng bắt đầu bằng 'youtube|'.")
-            
-            channel_id = random.choice(yt_channels)
-            query = f"@{channel_id}" if not channel_id.startswith("@") else channel_id
-            url = f"{YOUTUBE}/results?search_query={quote_plus(query)}"
-            steps.append(
-                {
-                    "id": "find_channel",
-                    "type": "find_channel",
-                    "platform": "youtube",
-                    "channelId": channel_id,
-                    "query": query,
-                    "url": url,
-                    "random": True,
-                    **dur_meta,
-                }
-            )
-        elif stype == "interaction_farming":
-            steps.append(
-                {
-                    "id": "interaction_farming",
-                    "type": "interaction_farming",
-                    **dur_meta,
-                }
-            )
+        # Just copy the step configuration directly (modular passthrough)
+        steps.append(dict(spec))
 
     return {
         "envId": env_id,
@@ -294,8 +174,6 @@ class JobManager:
                             close_after=True,
                             stop_check=job.stop_requested,
                         )
-                        if job.record_history and p.get("signature"):
-                            record_session_completed(p)
                         job.log(f"[{env_name}] Hoàn thành.")
                     except Exception as exc:
                         job.log(f"[{env_name}] LỖI: {exc}")
@@ -320,8 +198,6 @@ class JobManager:
                             close_after=True,
                             stop_check=job.stop_requested,
                         )
-                        if job.record_history and plan.get("signature"):
-                            record_session_completed(plan)
                         job.log(f"[{plan['envName']}] Hoàn thành.")
                     except Exception as exc:
                         job.log(f"[{plan['envName']}] LỖI: {exc}")
@@ -346,21 +222,6 @@ class JobManager:
             {k: v for k, v in j.to_dict().items() if k != "logs"} for j in jobs
         ]
 
-    # ---- plans ----
-    def build_auto_plans(self, profiles: list[dict[str, str]]) -> list[dict[str, Any]]:
-        history = load_history()
-        batch_used: set[str] = set()
-        plans = []
-        for p in profiles:
-            plan = build_session_plan(
-                p["envName"],
-                p["envId"],
-                history=history,
-                batch_used_blueprints=batch_used,
-            )
-            batch_used.add(plan["blueprintFp"])
-            plans.append(plan)
-        return plans
 
     # ---- scheduling ----
     def schedule_plans(
@@ -438,3 +299,28 @@ class JobManager:
                     s["jobId"] = job.id
                     self.start_job(job)
             time.sleep(5)
+
+
+def list_profiles_from_api(
+    base_url: str = "http://127.0.0.1:40000",
+    name_pattern: str = r"^P-\d+$",
+) -> list[dict[str, str]]:
+    resp = requests.post(
+        f"{base_url}/api/env/page",
+        json={"pageNo": 1, "pageSize": 100},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    body = resp.json()
+    if body.get("code") != 0:
+        raise RuntimeError(body.get("msg") or "API env/page failed")
+
+    pattern = re.compile(name_pattern)
+    profiles: list[dict[str, str]] = []
+    for row in body["data"]["dataList"]:
+        name = row["envName"]
+        if pattern.match(name):
+            profiles.append({"envId": row["id"], "envName": name})
+    profiles.sort(key=lambda p: p["envName"])
+    return profiles
+

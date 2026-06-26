@@ -28,13 +28,13 @@ function stepLabel(type) {
   return t ? t.label : type;
 }
 
-/** Mẫu chuẩn: từ khóa + link video lấy từ data/keywords.txt & data/video_links.txt */
-function fileRandomSteps() {
+function defaultSteps() {
   return [
-    { type: "home_browse", query: "", random: false, durMin: 8, durMax: 15 },
-    { type: "search", query: "", random: true, durMin: 6, durMax: 12 },
-    { type: "results_browse", query: "", random: false, durMin: 8, durMax: 15 },
-    { type: "open_video", query: "", random: true, durMin: 120, durMax: 300 },
+    { type: "navigate", durMin: 5, durMax: 10 },
+    { type: "browse", durMin: 8, durMax: 15, scrollTimes: 3 },
+    { type: "search", durMin: 6, durMax: 12 },
+    { type: "open_channel", durMin: 5, durMax: 10 },
+    { type: "open_video", watch_full: true, like_follow: true, browse_during: true, comment: true },
   ];
 }
 
@@ -42,7 +42,7 @@ function defaultConfig() {
   return {
     include: false,
     mode: "custom",
-    steps: fileRandomSteps(),
+    steps: defaultSteps(),
   };
 }
 
@@ -98,7 +98,7 @@ function renderTabs() {
     const cfg = CONFIGS[name];
     const tab = document.createElement("div");
     tab.className = "ptab" + (name === ACTIVE ? " active" : "") + (cfg.include ? " included" : "");
-    const count = cfg.mode === "auto" ? "auto" : cfg.steps.length + " bước";
+    const count = cfg.steps.length + " bước";
     tab.innerHTML = `
       <input type="checkbox" ${cfg.include ? "checked" : ""} title="Đưa vào lượt chạy" />
       <span class="pname">${name}</span>
@@ -126,8 +126,6 @@ function loadBuilder() {
   const cfg = CONFIGS[ACTIVE];
   $("#activeProfileName").textContent = ACTIVE;
   $("#includeToggle").checked = cfg.include;
-  $$('input[name="mode"]').forEach((r) => (r.checked = r.value === cfg.mode));
-  applyModeVisibility(cfg.mode);
 
   $("#stepList").innerHTML = "";
   cfg.steps.forEach((s) => makeStepRow(s));
@@ -138,30 +136,20 @@ function saveBuilder() {
   if (!ACTIVE || !CONFIGS[ACTIVE]) return;
   const cfg = CONFIGS[ACTIVE];
   cfg.include = $("#includeToggle").checked;
-  cfg.mode = document.querySelector('input[name="mode"]:checked').value;
+  cfg.mode = "custom";
   cfg.steps = collectSteps();
-}
-
-function applyModeVisibility(mode) {
-  $("#customBuilder").style.display = mode === "custom" ? "block" : "none";
-  $("#autoNote").style.display = mode === "auto" ? "block" : "none";
 }
 
 function makeStepRow(preset = {}) {
   const row = document.createElement("div");
   row.className = "step-row";
-  const typeOpts = CONFIG.stepTypes
+  const typeOpts = (CONFIG.stepTypes || [])
     .map((t) => `<option value="${t.type}">${t.label}</option>`)
     .join("");
   row.innerHTML = `
     <div class="idx"></div>
     <select class="type">${typeOpts}</select>
-    <div class="q-wrap">
-      <input class="query" list="queryList" placeholder="Từ khóa tìm kiếm" />
-      <label class="rnd-q-lbl" title="Lấy ngẫu nhiên 1 từ khóa từ keywords.txt">
-        <input type="checkbox" class="rnd-q" /> 🎲 random
-      </label>
-    </div>
+    
     <div class="dur-wrap">
       <span class="dur-inputs" style="display: inline-flex; align-items: center; gap: 4px;">
         <input class="dur-min" type="number" min="1" title="Tối thiểu (giây)" value="${preset.durMin ?? preset.durationSec ?? 10}" />
@@ -169,74 +157,91 @@ function makeStepRow(preset = {}) {
         <input class="dur-max" type="number" min="1" title="Tối đa (giây)" value="${preset.durMax ?? preset.durationSec ?? 10}" />
         <small>giây</small>
       </span>
-      <label class="live-lbl" title="Xem live từ đầu tới lúc live kết thúc">
-        <input type="checkbox" class="live-full" ${preset.liveFull ? "checked" : ""} />
-        Live: xem live
-      </label>
     </div>
-    <button class="del" title="Xóa">×</button>`;
+    
+    <div class="opts-wrap" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;"></div>
+    
+    <div class="controls">
+      <button class="up" title="Di chuyển lên">▲</button>
+      <button class="down" title="Di chuyển xuống">▼</button>
+      <button class="del" title="Xóa">×</button>
+    </div>`;
 
   const typeSel = row.querySelector(".type");
-  const queryInput = row.querySelector(".query");
-  const rndQ = row.querySelector(".rnd-q");
-  const rndLbl = row.querySelector(".rnd-q-lbl");
-  const liveLbl = row.querySelector(".live-lbl");
-  const durInputs = row.querySelector(".dur-inputs");
+  const durWrap = row.querySelector(".dur-wrap");
+  const optsWrap = row.querySelector(".opts-wrap");
 
   if (preset.type) typeSel.value = preset.type;
-  if (preset.query) queryInput.value = preset.query;
-  if (preset.random) rndQ.checked = true;
 
   const updateState = () => {
-    const t = typeSel.value;
-    const isSearch = t === "search";
-    const isOpenVideo = t === "open_video";
-    const isOpenTiktok = t === "open_video_tiktok";
-    const isFindChannel = t === "find_channel";
-    const isInteractionFarming = t === "interaction_farming";
-    const supportsRandomToggle = isSearch;
-    rndLbl.style.display = supportsRandomToggle ? "flex" : "none";
-    liveLbl.style.display = isOpenTiktok ? "flex" : "none";
-    durInputs.style.display = isInteractionFarming ? "none" : "inline-flex";
-    rndLbl.title = isOpenTiktok
-      ? "Lấy ngẫu nhiên 1 link từ tiktok_links.txt"
-      : "Lấy ngẫu nhiên 1 từ khóa từ keywords.txt";
-    if (isOpenVideo) {
-      queryInput.disabled = true;
-      queryInput.placeholder = "Link random từ video_links.txt";
-    } else if (isOpenTiktok) {
-      // TikTok luôn lấy link từ file, không nhập tay trong step.
-      rndQ.checked = false;
-      queryInput.disabled = true;
-      queryInput.placeholder = "Link random từ tiktok_links.txt";
-    } else if (isFindChannel) {
-      rndQ.checked = false;
-      queryInput.disabled = true;
-      queryInput.placeholder = "Kênh random từ channels.txt";
-    } else if (isInteractionFarming) {
-      rndQ.checked = false;
-      queryInput.disabled = true;
-      queryInput.placeholder = "Theo interaction_farming.json";
-    } else if (!isSearch) {
-      queryInput.disabled = true;
-      queryInput.placeholder = "—";
-      rndQ.checked = false;
+    const selectedType = typeSel.value;
+    const schema = (CONFIG.stepTypes || []).find((x) => x.type === selectedType) || {};
+    
+    optsWrap.innerHTML = "";
+    
+    if (schema.options && schema.options.length > 0) {
+      schema.options.forEach((opt) => {
+        const isChecked = preset[opt.name] !== undefined ? preset[opt.name] : (opt.default !== false);
+        const label = document.createElement("label");
+        label.className = "step-opt-lbl";
+        label.style.cssText = "display: inline-flex; align-items: center; gap: 4px;";
+        label.title = opt.label;
+        label.innerHTML = `
+          <input type="checkbox" class="step-opt-checkbox" data-name="${opt.name}" ${isChecked ? "checked" : ""} />
+          <span>${opt.name}</span>
+        `;
+        label.querySelector("input").addEventListener("change", () => {
+          saveBuilder();
+          renderTabs();
+        });
+        optsWrap.appendChild(label);
+      });
+      durWrap.style.display = "none";
     } else {
-      queryInput.disabled = rndQ.checked;
-      queryInput.placeholder = rndQ.checked ? "Random từ keywords.txt" : "Từ khóa tìm kiếm";
+      durWrap.style.display = "inline-block";
     }
   };
-  typeSel.addEventListener("change", updateState);
-  rndQ.addEventListener("change", () => {
-    if (rndQ.checked) queryInput.value = "";
+
+  typeSel.addEventListener("change", () => {
     updateState();
+    saveBuilder();
+    renderTabs();
   });
+
+  row.querySelector(".up").addEventListener("click", () => {
+    const prev = row.previousElementSibling;
+    if (prev && prev.classList.contains("step-row")) {
+      row.parentNode.insertBefore(row, prev);
+      renumber();
+      saveBuilder();
+      renderTabs();
+    }
+  });
+
+  row.querySelector(".down").addEventListener("click", () => {
+    const next = row.nextElementSibling;
+    if (next && next.classList.contains("step-row")) {
+      row.parentNode.insertBefore(next, row);
+      renumber();
+      saveBuilder();
+      renderTabs();
+    }
+  });
+
   row.querySelector(".del").addEventListener("click", () => {
     row.remove();
     renumber();
     saveBuilder();
     renderTabs();
   });
+
+  row.querySelector(".dur-min").addEventListener("change", () => {
+    saveBuilder();
+  });
+  row.querySelector(".dur-max").addEventListener("change", () => {
+    saveBuilder();
+  });
+
   updateState();
   $("#stepList").appendChild(row);
   renumber();
@@ -250,50 +255,24 @@ function renumber() {
 
 function collectSteps() {
   return $$("#stepList .step-row").map((r) => {
-    let dmin = parseInt(r.querySelector(".dur-min").value, 10) || 1;
-    let dmax = parseInt(r.querySelector(".dur-max").value, 10) || dmin;
-    if (dmax < dmin) [dmin, dmax] = [dmax, dmin];
     const type = r.querySelector(".type").value;
-    let random = r.querySelector(".rnd-q").checked;
-    let query = r.querySelector(".query").value.trim();
-    const liveFull = !!r.querySelector(".live-full")?.checked;
-    if (type === "search" && random) query = "";
-    if (type === "open_video_tiktok" || type === "find_channel" || type === "interaction_farming") {
-      random = true;
-      query = "";
-    }
-    const url = "";
-    return {
+    let dmin = parseInt(r.querySelector(".dur-min")?.value, 10) || 5;
+    let dmax = parseInt(r.querySelector(".dur-max")?.value, 10) || dmin;
+    if (dmax < dmin) [dmin, dmax] = [dmax, dmin];
+    
+    const stepObj = {
       type,
-      query,
-      url,
-      random,
-      liveFull,
       durMin: dmin,
       durMax: dmax,
       durationSec: dmin,
-      scrollTimes: 3,
     };
+    
+    r.querySelectorAll(".step-opt-checkbox").forEach((cb) => {
+      stepObj[cb.dataset.name] = cb.checked;
+    });
+    
+    return stepObj;
   });
-}
-
-function loadPreset() {
-  CONFIGS[ACTIVE].steps = JSON.parse(JSON.stringify(fileRandomSteps()));
-  loadBuilder();
-  renderTabs();
-  invalidatePrepared(`Đã áp dụng mẫu từ file cho ${ACTIVE}. Bấm "Thiết lập" lại.`);
-}
-
-function applyFileTemplateToAll() {
-  const steps = JSON.parse(JSON.stringify(fileRandomSteps()));
-  Object.keys(CONFIGS).forEach((name) => {
-    CONFIGS[name].mode = "custom";
-    CONFIGS[name].steps = JSON.parse(JSON.stringify(steps));
-  });
-  loadBuilder();
-  renderTabs();
-  invalidatePrepared('Đã áp dụng mẫu từ file cho tất cả profile. Bấm "Thiết lập" lại.');
-  flashFeedback("Đã áp dụng mẫu random từ file cho tất cả profile ✓", "ok");
 }
 
 function copyToOthers() {
@@ -303,13 +282,13 @@ function copyToOthers() {
   if (!others.length) return;
   const target = prompt(
     `Sao chép cấu hình của ${ACTIVE} sang profile nào?\n` +
-      `Nhập tên (vd: P-2) hoặc "all" cho tất cả.\nDanh sách: ${others.join(", ")}`,
+      `Nhập tên (vd: P-2) or "all" cho tất cả.\nDanh sách: ${others.join(", ")}`,
     "all"
   );
   if (!target) return;
   const clone = () => ({
     include: src.include,
-    mode: src.mode,
+    mode: "custom",
     steps: JSON.parse(JSON.stringify(src.steps)),
   });
   if (target.trim().toLowerCase() === "all") {
@@ -427,14 +406,7 @@ function includedTasks() {
   naturalSort(Object.keys(CONFIGS)).forEach((name) => {
     const cfg = CONFIGS[name];
     if (!cfg.include) return;
-    if (cfg.mode === "auto") {
-      tasks.push({ profile: name, mode: "auto" });
-    } else {
-      const steps = cfg.steps.filter(
-        (s) => !(s.type === "search" && !s.random && !s.query)
-      );
-      tasks.push({ profile: name, mode: "custom", steps });
-    }
+    tasks.push({ profile: name, mode: "custom", steps: cfg.steps });
   });
   return tasks;
 }
@@ -521,31 +493,17 @@ function estimatePlanSec(plan) {
 
 function renderStepLine(idx, step) {
   let extra = "";
-  if (step.type === "search") {
-    if (step.random) {
-      extra = step.query
-        ? ` "${step.query}" (đã chốt từ keywords.txt)`
-        : " (random từ keywords.txt)";
-    } else if (step.query) {
-      extra = ` "${step.query}"`;
+  const optKeys = Object.keys(step).filter(
+    (k) => !["type", "durMin", "durMax", "durationSec"].includes(k)
+  );
+  if (optKeys.length > 0) {
+    const activeOpts = optKeys.filter((k) => step[k] === true);
+    if (activeOpts.length > 0) {
+      extra = ` (${activeOpts.join(", ")})`;
     }
-  } else if (step.type === "open_video") {
-    extra = step.url ? ` ${step.url}` : "";
-    if (step.random) extra += " (đã chốt từ video_links.txt)";
-  } else if (step.type === "open_video_tiktok") {
-    extra = step.url ? ` ${step.url}` : "";
-    if (step.random) extra += " (đã chốt từ tiktok_links.txt)";
-    if (step.liveFull) extra += " (live: xem hết phiên)";
-  } else if (step.type === "find_channel") {
-    extra = step.query ? ` ${step.query}` : "";
-    if (step.random) extra += " (đã chốt từ channels.txt)";
-  } else if (step.type === "interaction_farming") {
-    extra = " (tuần tự theo interaction_farming.json)";
   }
   let dur = "";
-  if (step.type === "interaction_farming") {
-    dur = "";
-  } else if (step.durationSec) {
+  if (step.durationSec && step.type !== "open_video") {
     const ranged = step.durMin != null && step.durMax != null && step.durMin !== step.durMax;
     dur = ranged
       ? ` — ${step.durationSec}s (random ${step.durMin}–${step.durMax}s)`
@@ -562,7 +520,7 @@ function renderPreview(plans, runAt, title) {
   lines.push(pb.skipAds ? `⏭ Bỏ qua QC: sau ${pb.skipAdsAfterSec}s` : "⏭ Bỏ qua QC: TẮT");
   lines.push(
     pb.postComment
-      ? `💬 Bình luận theo video_comments.txt: ~${Math.round(pb.commentChance * 100)}% video`
+      ? `💬 Bình luận theo interaction_farming.json: ~${Math.round(pb.commentChance * 100)}% video`
       : "💬 Bình luận: TẮT"
   );
   if (runAt && !isRunAtValid(runAt)) {
@@ -577,8 +535,7 @@ function renderPreview(plans, runAt, title) {
   lines.push("");
   let t = runAt ? new Date(runAt) : null;
   plans.forEach((plan) => {
-    const mode = plan.mode === "custom" ? "tùy chỉnh" : "tự động";
-    let header = `▸ ${plan.envName}  (${mode})`;
+    let header = `▸ ${plan.envName}  (tùy chỉnh)`;
     if (t) {
       header += `  — ⏰ ${fmtDateTime(t)}`;
       t = new Date(t.getTime() + estimatePlanSec(plan) * 1000);
@@ -826,18 +783,10 @@ function startPolling() {
 
 // ---------- Wordlists ----------
 async function loadWordlists() {
-  const k = await api("/api/wordlist/keywords");
-  if (k.ok) $("#keywordsArea").value = k.content;
-  const v = await api("/api/wordlist/videos");
-  if (v.ok) $("#videosArea").value = v.content;
-  const t = await api("/api/wordlist/tiktok_links");
-  if (t.ok && $("#tiktokArea")) $("#tiktokArea").value = t.content;
-  const vc = await api("/api/wordlist/video_comments");
-  if (vc.ok && $("#videoCommentsArea")) $("#videoCommentsArea").value = vc.content;
-  const ch = await api("/api/wordlist/channels");
-  if (ch.ok && $("#channelsArea")) $("#channelsArea").value = ch.content;
   const fm = await api("/api/wordlist/farming");
   if (fm.ok && $("#farmingArea")) $("#farmingArea").value = fm.content;
+  const as = await api("/api/wordlist/actions_schema");
+  if (as.ok && $("#actionsSchemaArea")) $("#actionsSchemaArea").value = as.content;
 }
 
 async function saveWordlist(name, textareaId, btn) {
@@ -863,7 +812,7 @@ async function loadConfig() {
   const data = await api("/api/config");
   if (data.ok) {
     CONFIG = data;
-    allQueries = Object.values(data.searchQueries).flat();
+    allQueries = [];
     WORDLIST_REV = data.wordlistRev || null;
     if (data.playbackDefaults) setPlaybackUI(data.playbackDefaults);
   }
@@ -1018,8 +967,6 @@ function setupEvents() {
     saveBuilder();
     renderTabs();
   });
-  $("#presetYt").addEventListener("click", loadPreset);
-  $("#applyFileAll").addEventListener("click", applyFileTemplateToAll);
   $("#copyToOthers").addEventListener("click", copyToOthers);
   $("#setupBtn").addEventListener("click", setup);
   $("#runBtn").addEventListener("click", run);
@@ -1037,31 +984,17 @@ function setupEvents() {
     if (CONFIGS[ACTIVE]) CONFIGS[ACTIVE].include = $("#includeToggle").checked;
     renderTabs();
   });
-  $$('input[name="mode"]').forEach((r) =>
-    r.addEventListener("change", () => {
-      const mode = document.querySelector('input[name="mode"]:checked').value;
-      applyModeVisibility(mode);
-      if (CONFIGS[ACTIVE]) CONFIGS[ACTIVE].mode = mode;
-      renderTabs();
-    })
-  );
   $$('input[name="when"]').forEach((r) =>
     r.addEventListener("change", () => {
       $("#scheduleConfig").style.display = scheduleMode() === "later" ? "flex" : "none";
     })
   );
 
-  $("#saveKeywords").addEventListener("click", (e) => saveWordlist("keywords", "#keywordsArea", e.target));
-  $("#saveVideos").addEventListener("click", (e) => saveWordlist("videos", "#videosArea", e.target));
-  $("#saveTiktokLinks")?.addEventListener("click", (e) => saveWordlist("tiktok_links", "#tiktokArea", e.target));
-  $("#saveVideoComments")?.addEventListener("click", (e) =>
-    saveWordlist("video_comments", "#videoCommentsArea", e.target)
-  );
-  $("#saveChannels")?.addEventListener("click", (e) =>
-    saveWordlist("channels", "#channelsArea", e.target)
-  );
   $("#saveFarming")?.addEventListener("click", (e) =>
     saveWordlist("farming", "#farmingArea", e.target)
+  );
+  $("#saveActionsSchema")?.addEventListener("click", (e) =>
+    saveWordlist("actions_schema", "#actionsSchemaArea", e.target)
   );
 }
 

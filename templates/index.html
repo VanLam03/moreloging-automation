@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MoreLogin Automation — Bảng điều khiển</title>
+  <meta name="description" content="Hệ thống điều khiển và tự động hóa MoreLogin chuyên nghiệp, cày tương tác YouTube và TikTok hiệu quả tự động." />
+  <meta property="og:title" content="MoreLogin Automation — Bảng điều khiển" />
+  <meta property="og:description" content="Hệ thống điều khiển và tự động hóa MoreLogin chuyên nghiệp, cày tương tác YouTube và TikTok hiệu quả tự động." />
+  <meta property="og:type" content="website" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
@@ -42,32 +46,16 @@
           </label>
         </div>
 
-        <div class="mode-switch">
-          <label class="radio">
-            <input type="radio" name="mode" value="custom" checked />
-            <span>Tùy chỉnh</span>
-          </label>
-          <label class="radio">
-            <input type="radio" name="mode" value="auto" />
-            <span>Tự động chống trùng</span>
-          </label>
-        </div>
-
         <div id="customBuilder">
           <div class="panel-head">
             <h2>Các bước</h2>
             <div class="head-actions">
               <button class="btn ghost" id="addStep">+ Thêm bước</button>
-              <button class="btn ghost" id="presetYt" title="Từ khóa + video random từ file">Mẫu từ file</button>
-              <button class="btn ghost" id="applyFileAll" title="Áp dụng mẫu từ file cho mọi profile">Mẫu file → tất cả</button>
               <button class="btn ghost" id="copyToOthers">Sao chép sang…</button>
             </div>
           </div>
           <div id="stepList" class="step-list"></div>
-          <p class="hint">Bước chạy tuần tự. 🎲 Tìm kiếm → <code>data/keywords.txt</code> · Mở video → <code>data/video_links.txt</code>. Sửa file → Lưu → <strong>Thiết lập</strong> lại để chốt từ/link mới.</p>
-        </div>
-        <div id="autoNote" class="hint" style="display:none">
-          Chế độ tự động: planner chọn kịch bản chống trùng. Từ khóa tìm kiếm ưu tiên <code>keywords.txt</code>, mở video từ <code>video_links.txt</code>.
+          <p class="hint">Các bước sẽ chạy tuần tự cho mỗi video trong <code>data/interaction_farming.json</code>.</p>
         </div>
       </div>
 
@@ -144,48 +132,20 @@
       </div>
 
       <details class="sources">
-        <summary>📝 Chỉnh từ khóa & link video (nguồn random chính)</summary>
-        <div class="source-block">
-          <div class="source-head">
-            <label>data/keywords.txt — mỗi dòng 1 từ khóa</label>
-            <button class="btn ghost" id="saveKeywords">Lưu</button>
-          </div>
-          <textarea id="keywordsArea" rows="6" placeholder="nhạc chill&#10;lofi chill&#10;..."></textarea>
-        </div>
-        <div class="source-block">
-          <div class="source-head">
-            <label>data/video_links.txt — mỗi dòng 1 link</label>
-            <button class="btn ghost" id="saveVideos">Lưu</button>
-          </div>
-          <textarea id="videosArea" rows="5" placeholder="https://www.youtube.com/watch?v=..."></textarea>
-        </div>
-        <div class="source-block">
-          <div class="source-head">
-            <label>data/tiktok_links.txt — mỗi dòng 1 link TikTok</label>
-            <button class="btn ghost" id="saveTiktokLinks">Lưu</button>
-          </div>
-          <textarea id="tiktokArea" rows="5" placeholder="https://www.tiktok.com/@user/video/..."></textarea>
-        </div>
-        <div class="source-block">
-          <div class="source-head">
-            <label>data/channels.txt — mỗi dòng 1 kênh ([nền tảng]|[id kênh])</label>
-            <button class="btn ghost" id="saveChannels">Lưu</button>
-          </div>
-          <textarea id="channelsArea" rows="5" placeholder="youtube|khangmusicc&#10;tiktok|username"></textarea>
-        </div>
+        <summary>📝 Chỉnh sửa tệp dữ liệu nguồn</summary>
         <div class="source-block">
           <div class="source-head">
             <label>data/interaction_farming.json — cấu hình cày tương tác</label>
             <button class="btn ghost" id="saveFarming">Lưu</button>
           </div>
-          <textarea id="farmingArea" rows="10" placeholder='[&#10;  {&#10;    "id": 1,&#10;    "keyword": "từ khóa tìm kiếm",&#10;    "idChannel": "khangmusicc",&#10;    "videoDuration": 180,&#10;    "comments": ["Hay quá!"]&#10;  }&#10;]'></textarea>
+          <textarea id="farmingArea" rows="10" placeholder='[&#10;  {&#10;    "id": 1,&#10;    "platform": "youtube",&#10;    "keyword": "từ khóa tìm kiếm",&#10;    "idChannel": "khangmusicc",&#10;    "videoDuration": 180,&#10;    "comments": ["Hay quá!"]&#10;  }&#10;]'></textarea>
         </div>
         <div class="source-block">
           <div class="source-head">
-            <label>data/video_comments.txt — mỗi section [video_id/url], mỗi dòng 1 comment</label>
-            <button class="btn ghost" id="saveVideoComments">Lưu</button>
+            <label>data/actions_schema.json — sơ đồ cấu trúc các bước</label>
+            <button class="btn ghost" id="saveActionsSchema">Lưu</button>
           </div>
-          <textarea id="videoCommentsArea" rows="10" placeholder="[fD2qcR79S20]&#10;Comment 1&#10;Comment 2"></textarea>
+          <textarea id="actionsSchemaArea" rows="10" placeholder='[&#10;  {&#10;    "type": "navigate",&#10;    "label": "Truy cập nền tảng"&#10;  }&#10;]'></textarea>
         </div>
       </details>
     </section>

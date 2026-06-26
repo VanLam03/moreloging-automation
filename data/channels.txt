@@ -1,5 +1,0 @@
-# Danh sách kênh - mỗi dòng một kênh dạng [nền tảng]|[id_kênh]
-# Ví dụ: youtube|khangmusicc
-youtube|khangmusicc
-youtube|densachngannam
-youtube|chosoku_lab
